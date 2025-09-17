@@ -13,6 +13,7 @@ import 'package:wqhub/game_client/time_control.dart';
 import 'package:wqhub/game_client/user_info.dart';
 import 'package:wqhub/wq/rank.dart';
 import 'package:wqhub/wq/wq.dart' as wq;
+import 'package:flutter/services.dart' show rootBundle;
 
 class TestGameClient extends GameClient {
   @override
@@ -144,6 +145,7 @@ class TestGameClient extends GameClient {
         GameSummary(
           id: 'gid1',
           boardSize: 19,
+          komi: 6.5,
           white: UserInfo(
               userId: 'uid1',
               username: 'dog123',
@@ -164,6 +166,7 @@ class TestGameClient extends GameClient {
         GameSummary(
           id: 'gid2',
           boardSize: 19,
+          komi: 7.5,
           white: UserInfo(
               userId: 'uid1',
               username: '黃龍士',
@@ -179,13 +182,50 @@ class TestGameClient extends GameClient {
               winCount: 0,
               lossCount: 0),
           dateTime: DateTime.now(),
-          result: GameResult(winner: wq.Color.white, result: 'W+12.5'),
+          result: GameResult(
+              winner: wq.Color.white, scoreLead: 12.5, result: 'W+12.5'),
+        ),
+        GameSummary(
+          id: 'gid3',
+          boardSize: 9,
+          komi: 4.5,
+          white: UserInfo(
+              userId: 'uid1',
+              username: 'hello000',
+              rank: Rank.d5,
+              online: true,
+              winCount: 0,
+              lossCount: 0),
+          black: UserInfo(
+              userId: 'uid2',
+              username: '관우',
+              rank: Rank.d2,
+              online: true,
+              winCount: 0,
+              lossCount: 0),
+          dateTime: DateTime.now(),
+          result: GameResult(
+              winner: wq.Color.white, scoreLead: 2.5, result: 'W+2.5'),
         ),
       ]);
 
+  static const gameIdToFile = {
+    "gid1": "2016.03.13-Lee_Sedol-Alphago.sgf",
+    "gid2": "2016.03.09-AlphaGo-Lee_Sedol.sgf",
+    "gid3": "1968-Miyamoto_Naoki-Go_Seigen-1.sgf",
+  };
+
   @override
-  Future<GameRecord> getGame(String gameId) {
-    // TODO: implement getGame
-    throw UnimplementedError();
+  Future<GameRecord> getGame(String gameId) async {
+    try {
+      final sgfStr =
+          await rootBundle.loadString('assets/sgf/${gameIdToFile[gameId]}');
+      final gameRecord = GameRecord.fromSgf(sgfStr);
+
+      return gameRecord;
+    } catch (e) {
+      // Handle errors like missing file or parsing issues
+      throw Exception("Failed to load game $gameId: $e");
+    }
   }
 }
