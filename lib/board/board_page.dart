@@ -179,7 +179,7 @@ abstract class BoardPageState<T extends BoardPage> extends State<T> {
                 Expanded(
                   child: Text(
                     textAlign: TextAlign.center,
-                    gameResult.toString(),
+                    gameResult?.description ?? '',
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
