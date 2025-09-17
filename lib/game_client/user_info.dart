@@ -31,9 +31,9 @@ class PromotionRequirements {
 
 @immutable
 class UserInfo {
-  final String userId;
-  final String username;
-  final Rank rank;
+  final String? userId;
+  final String? username;
+  final Rank? rank;
   final bool online;
   final int winCount;
   final int lossCount;
@@ -41,9 +41,9 @@ class UserInfo {
   final PromotionRequirements? promotionRequirements;
 
   const UserInfo(
-      {required this.userId,
-      required this.username,
-      required this.rank,
+      {this.userId,
+      this.username,
+      this.rank,
       required this.online,
       required this.winCount,
       required this.lossCount,
@@ -96,9 +96,6 @@ class UserInfo {
       '{id=$userId, nick=$username, rank=$rank win=$winCount loss=$lossCount}';
 
   static UserInfo empty() => const UserInfo(
-        userId: '',
-        username: '',
-        rank: Rank.k18,
         online: false,
         winCount: 0,
         lossCount: 0,

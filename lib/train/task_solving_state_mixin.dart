@@ -146,6 +146,7 @@ mixin TaskSolvingStateMixin<T extends StatefulWidget> on State<T> {
           VariationStatus.correct => Colors.green,
           VariationStatus.wrong => Colors.red,
         },
+        thickness: null
       ));
     }
     if (continuationAnnotations?.isNotEmpty ?? false) {

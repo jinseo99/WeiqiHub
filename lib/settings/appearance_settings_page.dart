@@ -1,21 +1,21 @@
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter/material.dart';
 import 'package:extension_type_unions/extension_type_unions.dart';
+import 'package:provider/provider.dart';
 import 'package:wqhub/board/board.dart';
 import 'package:wqhub/board/board_annotation.dart';
 import 'package:wqhub/board/board_settings.dart';
 import 'package:wqhub/board/coordinate_style.dart';
 import 'package:wqhub/settings/appearance_settings_list.dart';
 import 'package:wqhub/settings/shared_preferences_inherited_widget.dart';
+import 'package:wqhub/settings/theme_notifier.dart';
 import 'package:wqhub/window_class_aware_state.dart';
 import 'package:wqhub/wq/wq.dart' as wq;
 
 class AppearanceSettingsPage extends StatefulWidget {
   static const routeName = '/settings/appearance';
 
-  final Function() reloadAppTheme;
-
-  const AppearanceSettingsPage({super.key, required this.reloadAppTheme});
+  const AppearanceSettingsPage({super.key});
 
   @override
   State<AppearanceSettingsPage> createState() => _AppearanceSettingsPageState();
@@ -73,6 +73,7 @@ class _AppearanceSettingsPageState
               (
                 type: AnnotationShape.circle.u21,
                 color: Colors.white,
+                thickness: null
               ),
             ]),
           }),
@@ -97,7 +98,9 @@ class _AppearanceSettingsPageState
                     onChanged: () {
                       setState(() {});
                     },
-                    onAppThemeChanged: widget.reloadAppTheme,
+                    onAppThemeChanged:
+                        Provider.of<ThemeNotifier>(context, listen: false)
+                            .reloadAppTheme,
                   ),
                 ),
               ],
@@ -117,7 +120,9 @@ class _AppearanceSettingsPageState
                     onChanged: () {
                       setState(() {});
                     },
-                    onAppThemeChanged: widget.reloadAppTheme,
+                    onAppThemeChanged:
+                        Provider.of<ThemeNotifier>(context, listen: false)
+                            .reloadAppTheme,
                   ),
                 ),
               ],

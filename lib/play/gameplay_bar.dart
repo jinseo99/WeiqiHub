@@ -9,17 +9,18 @@ class GameplayBar extends StatelessWidget {
   final Function() onAIReferee;
   final Function() onForceCounting;
   final Function() onResign;
+  final Function()? onScoreEstimate;
 
-  const GameplayBar({
-    super.key,
-    required this.features,
-    required this.onPass,
-    required this.onManualCounting,
-    required this.onAutomaticCounting,
-    required this.onAIReferee,
-    required this.onForceCounting,
-    required this.onResign,
-  });
+  const GameplayBar(
+      {super.key,
+      required this.features,
+      required this.onPass,
+      required this.onManualCounting,
+      required this.onAutomaticCounting,
+      required this.onAIReferee,
+      required this.onForceCounting,
+      required this.onResign,
+      this.onScoreEstimate});
 
   @override
   Widget build(BuildContext context) {
@@ -79,6 +80,19 @@ class GameplayBar extends StatelessWidget {
                   onPressed: features.aiReferee ? onAIReferee : null,
                   label: const Text('AI Referee'),
                   icon: Icon(Icons.smart_toy),
+                ),
+              ),
+            ],
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            spacing: 4,
+            children: [
+              Expanded(
+                child: ElevatedButton.icon(
+                  onPressed: onScoreEstimate,
+                  label: const Text('Estimate Score'),
+                  icon: Icon(Icons.calculate),
                 ),
               ),
             ],

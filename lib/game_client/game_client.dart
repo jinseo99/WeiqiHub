@@ -16,6 +16,7 @@ class ReadyInfo {}
 class GameSummary {
   final String id;
   final int boardSize;
+  final double komi;
   final UserInfo white;
   final UserInfo black;
   final DateTime dateTime;
@@ -27,7 +28,8 @@ class GameSummary {
       required this.white,
       required this.black,
       required this.dateTime,
-      required this.result});
+      required this.result,
+      required this.komi});
 }
 
 abstract class GameClient {

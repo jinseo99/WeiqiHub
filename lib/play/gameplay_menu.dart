@@ -15,22 +15,23 @@ class GameplayMenu extends StatelessWidget {
   final Function() onForceCounting;
   final Function() onResign;
   final Function() onLeave;
+  final Function()? onScoreEstimate;
 
-  const GameplayMenu({
-    super.key,
-    required this.features,
-    required this.rules,
-    required this.handicap,
-    required this.komi,
-    required this.isGameOver,
-    required this.onPass,
-    required this.onManualCounting,
-    required this.onAutomaticCounting,
-    required this.onAIReferee,
-    required this.onForceCounting,
-    required this.onResign,
-    required this.onLeave,
-  });
+  const GameplayMenu(
+      {super.key,
+      required this.features,
+      required this.rules,
+      required this.handicap,
+      required this.komi,
+      required this.isGameOver,
+      required this.onPass,
+      required this.onManualCounting,
+      required this.onAutomaticCounting,
+      required this.onAIReferee,
+      required this.onForceCounting,
+      required this.onResign,
+      required this.onLeave,
+      this.onScoreEstimate});
 
   @override
   Widget build(BuildContext context) {
@@ -80,6 +81,12 @@ class GameplayMenu extends StatelessWidget {
             leadingIcon: Icon(Icons.sports),
             onPressed: onForceCounting,
             child: const Text('Force Counting'),
+          ),
+        if (onScoreEstimate != null)
+          MenuItemButton(
+            leadingIcon: Icon(Icons.calculate),
+            onPressed: onScoreEstimate,
+            child: const Text('Estimate Score'),
           ),
         if (!isGameOver)
           MenuItemButton(

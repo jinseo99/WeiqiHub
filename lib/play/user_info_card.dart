@@ -13,7 +13,7 @@ class UserInfoCard extends StatelessWidget {
         children: <Widget>[
           ListTile(
             leading: Icon(Icons.person),
-            title: Text(userInfo.username),
+            title: Text(userInfo.username ?? ""),
             subtitle: Text('${userInfo.winCount}W  ${userInfo.lossCount}L'),
             trailing: Text(userInfo.rank.toString(),
                 style: TextTheme.of(context).displaySmall),

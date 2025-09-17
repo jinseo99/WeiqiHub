@@ -20,9 +20,17 @@ class GameRecord {
     if (tree.nodes.length < 2) {
       throw const FormatException('Not enough SGF nodes');
     }
+    Iterable<SgfNode> mainLineNodes(SgfTree tree) sync* {
+      for (final node in tree.nodes) {
+        yield node;
+      }
+      if (tree.children.isNotEmpty) {
+        yield* mainLineNodes(tree.children.first);
+      }
+    }
 
     final moves = <wq.Move>[];
-    for (final node in tree.nodes.skip(1)) {
+    for (final node in mainLineNodes(tree)) {
       if (node.containsKey('B')) {
         moves.add((col: wq.Color.black, p: wq.parseSgfPoint(node['B']!.first)));
       } else if (node.containsKey('W')) {

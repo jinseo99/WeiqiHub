@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:wqhub/katago/katago.dart';
+import 'package:wqhub/play/move_number_box.dart';
 import 'package:wqhub/wq/annotated_game_tree.dart';
 
 class GameNavigationBar extends StatelessWidget {
@@ -7,14 +9,26 @@ class GameNavigationBar extends StatelessWidget {
     super.key,
     required this.mainAxisAlignment,
     required this.gameTree,
+    required this.katago,
     this.fastSkipMoveCount = 10,
     this.onMovesSkipped,
   });
 
   final MainAxisAlignment mainAxisAlignment;
   final AnnotatedGameTree gameTree;
+  final KataGo? katago;
   final int fastSkipMoveCount;
   final Function(int)? onMovesSkipped;
+
+  Widget buildMoveNumber() {
+    return ConstrainedBox(
+      constraints: BoxConstraints(minWidth: 24),
+      child: Text(
+        '${gameTree.curNode.moveNumber}',
+        textAlign: TextAlign.center,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -71,13 +85,10 @@ class GameNavigationBar extends StatelessWidget {
                 icon: Icon(Icons.undo),
               ),
             if (!gameTree.isVariation)
-              ConstrainedBox(
-                constraints: BoxConstraints(minWidth: 24),
-                child: Text(
-                  '${gameTree.curNode.moveNumber}',
-                  textAlign: TextAlign.center,
-                ),
-              ),
+              MoveNumberBox(
+                  gameTree: gameTree,
+                  onGoPrevMove: _onGoPrevMove,
+                  onGoNextMove: _onGoNextMove),
             IconButton(
               onPressed: () {
                 _onGoNextMove(1);
@@ -106,6 +117,7 @@ class GameNavigationBar extends StatelessWidget {
     int i = 0;
     while (i < count) {
       if (gameTree.undo() == null) break;
+      katago?.undoMove(doAnalyze: false);
       i++;
     }
     if (i > 0) {
@@ -117,6 +129,7 @@ class GameNavigationBar extends StatelessWidget {
     int i = 0;
     while (i < count) {
       if (gameTree.redo() == null) break;
+      katago?.playMove(gameTree.curNode.move!, doAnalyze: false);
       i++;
     }
     if (i > 0) {
@@ -128,6 +141,7 @@ class GameNavigationBar extends StatelessWidget {
     int i = 0;
     while (gameTree.isVariation) {
       if (gameTree.undo() == null) break;
+      katago?.undoMove(doAnalyze: false);
       i++;
     }
     if (i > 0) {

@@ -2,7 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:wqhub/game_client/rules.dart';
-import 'package:wqhub/play/ai_bot.dart';
+// import 'package:wqhub/play/ai_bot.dart';
 import 'package:wqhub/play/ai_game_page.dart';
 import 'package:wqhub/wq/wq.dart' as wq;
 
@@ -31,7 +31,6 @@ class AILobbyPage extends StatelessWidget {
                           Random().nextBool() ? wq.Color.black : wq.Color.white,
                       handicap: 0,
                       komi: 7.5,
-                      moveSelection: MoveSelection.dist,
                     ));
               },
             ),

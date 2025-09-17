@@ -11,7 +11,11 @@ enum AnnotationShape {
   variation,
 }
 
-typedef Annotation = ({Union2<AnnotationShape, String> type, Color color});
+typedef Annotation = ({
+  Union2<AnnotationShape, String> type,
+  Color color,
+  double? thickness
+});
 
 extension AnnotationChecks on Annotation {
   bool get isShape => this.type.split((shape) => true, (text) => false);
@@ -26,8 +30,10 @@ class BoardAnnotation extends StatelessWidget {
   @override
   Widget build(BuildContext context) => annotation.type.split(
       (shape) => CustomPaint(
-            painter:
-                _AnnotationShapePainter(shape: shape, color: annotation.color),
+            painter: _AnnotationShapePainter(
+                shape: shape,
+                color: annotation.color,
+                thickness: annotation.thickness),
           ),
       (text) => FittedBox(
             fit: BoxFit.fitHeight,
@@ -40,10 +46,13 @@ class BoardAnnotation extends StatelessWidget {
 }
 
 class _AnnotationShapePainter extends CustomPainter {
-  _AnnotationShapePainter({required this.shape, required this.color});
+  _AnnotationShapePainter(
+      {required this.shape, required this.color, double? thickness})
+      : thickness = thickness ?? 1.0;
 
   final AnnotationShape shape;
   final Color color;
+  double? thickness;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -104,8 +113,8 @@ class _AnnotationShapePainter extends CustomPainter {
         canvas.drawRect(
             Rect.fromCenter(
               center: center,
-              width: size.width / 2.5,
-              height: size.height / 2.5,
+              width: thickness! * size.width / 2.5,
+              height: thickness! * size.height / 2.5,
             ),
             paint);
       case AnnotationShape.variation:

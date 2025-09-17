@@ -32,7 +32,23 @@ class SaveSgfFormResult {
 }
 
 class SaveSgfForm extends StatefulWidget {
-  const SaveSgfForm({super.key});
+  final String? blackNick;
+  final Rank? blackRank;
+  final String? whiteNick;
+  final Rank? whiteRank;
+  final String? rules;
+  final double? komi;
+  final String? result;
+
+  const SaveSgfForm(
+      {super.key,
+      this.blackNick,
+      this.blackRank,
+      this.whiteNick,
+      this.whiteRank,
+      this.komi,
+      this.result,
+      this.rules});
 
   @override
   State<SaveSgfForm> createState() => _SaveSgfFormState();
@@ -48,8 +64,14 @@ class _SaveSgfFormState extends State<SaveSgfForm> {
   final _komiController = TextEditingController();
   final _resultController = TextEditingController();
 
-  Rank? blackRank = Rank.k5;
-  Rank? whiteRank = Rank.k5;
+  Rank? blackRank;
+  Rank? whiteRank;
+  @override
+  void initState() {
+    super.initState();
+    blackRank = widget.blackRank;
+    whiteRank = widget.whiteRank;
+  }
 
   @override
   void dispose() {
@@ -65,6 +87,22 @@ class _SaveSgfFormState extends State<SaveSgfForm> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.blackNick != null) {
+      _blackNickController.text = widget.blackNick!;
+    }
+    if (widget.whiteNick != null) {
+      _whiteNickController.text = widget.whiteNick!;
+    }
+    if (widget.rules != null) {
+      _rulesController.text = widget.rules!;
+    }
+    if (widget.komi != null) {
+      _komiController.text = widget.komi!.toString();
+    }
+    if (widget.result != null) {
+      _resultController.text = widget.result!;
+    }
+
     return Container(
       margin: EdgeInsets.all(8),
       child: Form(
@@ -77,15 +115,13 @@ class _SaveSgfFormState extends State<SaveSgfForm> {
                   child: TextFormField(
                     controller: _blackNickController,
                     textAlign: TextAlign.center,
-                    decoration: InputDecoration(
-                      hintText: 'Black player',
-                    ),
+                    decoration: InputDecoration(hintText: 'Black player'),
                   ),
                 ),
                 Padding(
                   padding: const EdgeInsets.all(8.0),
-                  child: DropdownMenu<Rank>(
-                    initialSelection: Rank.k5,
+                  child: DropdownMenu<Rank?>(
+                    initialSelection: blackRank,
                     textAlign: TextAlign.center,
                     controller: _blackRankController,
                     requestFocusOnTap: true,
@@ -118,8 +154,8 @@ class _SaveSgfFormState extends State<SaveSgfForm> {
                 ),
                 Padding(
                   padding: const EdgeInsets.all(8.0),
-                  child: DropdownMenu<Rank>(
-                    initialSelection: Rank.k5,
+                  child: DropdownMenu<Rank?>(
+                    initialSelection: widget.whiteRank,
                     textAlign: TextAlign.center,
                     controller: _whiteRankController,
                     requestFocusOnTap: true,

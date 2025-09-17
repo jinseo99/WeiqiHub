@@ -1,5 +1,4 @@
 import 'dart:math';
-
 import 'package:extension_type_unions/extension_type_unions.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter/material.dart';
@@ -129,7 +128,7 @@ class _GamePageState extends State<GamePage> {
     _gameTree = AnnotatedGameTree(widget.game.boardSize);
 
     for (final mv in widget.game.previousMoves) {
-      final (r, c) = mv.p;
+      final (r, c) = mv.p!;
       if (r >= 0) _gameTree.moveAnnotated(mv, mode: AnnotationMode.mainline);
       _turn = mv.col.opposite;
     }
@@ -288,6 +287,7 @@ class _GamePageState extends State<GamePage> {
                       if (_state == GameState.over)
                         GameNavigationBar(
                           gameTree: _gameTree,
+                          katago: null,
                           onMovesSkipped: (n) {
                             setState(() {
                               _turn = (_gameTree.curNode.move?.col ??
@@ -328,6 +328,7 @@ class _GamePageState extends State<GamePage> {
                       if (_state == GameState.over)
                         GameNavigationBar(
                           gameTree: _gameTree,
+                          katago: null,
                           onMovesSkipped: (n) {
                             setState(() {
                               _turn = (_gameTree.curNode.move?.col ??
@@ -635,17 +636,18 @@ class _GamePageState extends State<GamePage> {
   void onCountingResult(CountingResult res) {
     _log.fine(
         '[${_state.name}] got counting result: winner=${res.winner} lead=${res.scoreLead}');
-
+    if (res.ownership == null) return;
     // Build the territory annotations, if provided.
     _territoryAnnotations = IMapOfSets.empty();
     for (int i = 0; i < widget.game.boardSize; ++i) {
       for (int j = 0; j < widget.game.boardSize; ++j) {
-        if (res.ownership[i][j] != null) {
+        if (res.ownership?[i][j] != null) {
           final p = (i, j);
-          final col = res.ownership[i][j];
+          final col = res.ownership![i][j];
           _territoryAnnotations = _territoryAnnotations?.add(p, (
             type: AnnotationShape.territory.u21,
             color: col == wq.Color.black ? Colors.black : Colors.white,
+            thickness: null
           ));
         }
       }

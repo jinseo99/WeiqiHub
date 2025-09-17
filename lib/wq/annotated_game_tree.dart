@@ -12,22 +12,23 @@ enum AnnotationMode {
 }
 
 typedef _AnnotationDiff = ({
-  IMapOfSets<wq.Point, Annotation> added,
-  IMapOfSets<wq.Point, Annotation> removed
+  IMapOfSets<wq.Point?, Annotation> added,
+  IMapOfSets<wq.Point?, Annotation> removed
 });
 
 class AnnotatedGameTree extends GameTree {
   AnnotatedGameTree(super.size, {super.initialStones});
 
-  var _annotations = IMapOfSets<wq.Point, Annotation>();
+  var _annotations = IMapOfSets<wq.Point?, Annotation>();
   final List<_AnnotationDiff> _variationStack = [];
 
-  IMapOfSets<wq.Point, Annotation> get annotations => _annotations;
+  IMapOfSets<wq.Point?, Annotation> get annotations => _annotations;
 
   bool get isVariation => _variationStack.isNotEmpty;
 
   GameTreeNode? moveAnnotated(wq.Move mv, {required AnnotationMode mode}) {
     final prevNode = curNode;
+    final prevMove = prevNode.move;
     final node = super.move(mv, prune: mode == AnnotationMode.mainline);
     if (node == null) return null;
 
@@ -37,15 +38,16 @@ class AnnotatedGameTree extends GameTree {
         ; // Avoid fallthrough
       case AnnotationMode.mainline:
         // Remove previous annotations
-        if (prevNode.move != null) {
-          _annotations = _annotations.removeSet(prevNode.move!.p);
+        if (prevMove != null && prevMove.p != null) {
+          _annotations = _annotations.removeSet(prevMove.p!);
         }
         // Add new annotations
         final lastMove = (
           type: AnnotationShape.circle.u21,
-          color: col == wq.Color.black ? Colors.white : Colors.black
+          color: col == wq.Color.black ? Colors.white : Colors.black,
+          thickness: null
         );
-        _annotations = _annotations.add(p, lastMove);
+        _annotations = _annotations.add(p!, lastMove);
       case AnnotationMode.variation:
         // Compute annotation diff
         var removed = IMapOfSets.from(IMap.fromIterable(
@@ -53,10 +55,10 @@ class AnnotatedGameTree extends GameTree {
           keyMapper: (p) => p,
           valueMapper: (p) => _annotations.get(p),
         ));
-        if (prevNode.move != null) {
+        if (prevMove != null && prevMove.p != null) {
           // Remove last move annotation
-          removed = removed.addValues(prevNode.move!.p,
-              _annotations.get(prevNode.move!.p).where((a) => a.isShape));
+          removed = removed.addValues(prevMove.p!,
+              _annotations.get(prevMove.p!).where((a) => a.isShape));
         }
         final added = IMapOfSets({
           p: _variationAnnotations(col, _variationStack.length + 1),
@@ -82,22 +84,25 @@ class AnnotatedGameTree extends GameTree {
   @override
   GameTreeNode? undo() {
     final prevNode = curNode;
+    final prevMove = curNode.move;
     final node = super.undo();
     if (node == null) return null;
+    final move = node.move;
 
-    if (prevNode.move != null) {
-      _annotations = _annotations.removeSet(prevNode.move!.p);
+    if (prevMove != null && prevMove.p != null) {
+      _annotations = _annotations.removeSet(prevMove.p!);
     }
 
     if (_variationStack.isEmpty) {
       // Mainline mode
       // Add new annotations
-      if (node.move != null) {
+      if (move != null && move.p != null) {
         final lastMove = (
           type: AnnotationShape.circle.u21,
-          color: node.move!.col == wq.Color.black ? Colors.white : Colors.black
+          color: node.move!.col == wq.Color.black ? Colors.white : Colors.black,
+          thickness: null
         );
-        _annotations = _annotations.add(node.move!.p, lastMove);
+        _annotations = _annotations.add(move.p!, lastMove);
       }
     } else {
       // Variation mode
@@ -114,19 +119,21 @@ class AnnotatedGameTree extends GameTree {
       IListConst([
         (
           type: AnnotationShape.variation.u21,
-          color: turn == wq.Color.black ? Colors.red : Colors.lightBlue
+          color: turn == wq.Color.black ? Colors.red : Colors.lightBlue,
+          thickness: null
         ),
         (
           type: moveNumber.toString().u22,
-          color: turn == wq.Color.black ? Colors.white : Colors.black
+          color: turn == wq.Color.black ? Colors.white : Colors.black,
+          thickness: null
         ),
       ]);
 
-  IMapOfSets<wq.Point, Annotation> _applyAnnotationDiff(
-      IMapOfSets<wq.Point, Annotation> annotations,
+  IMapOfSets<wq.Point?, Annotation> _applyAnnotationDiff(
+      IMapOfSets<wq.Point?, Annotation> annotations,
       ({
-        IMapOfSets<wq.Point, Annotation> added,
-        IMapOfSets<wq.Point, Annotation> removed
+        IMapOfSets<wq.Point?, Annotation> added,
+        IMapOfSets<wq.Point?, Annotation> removed
       }) diff) {
     for (final e in diff.removed.entries) {
       for (final v in e.value) {

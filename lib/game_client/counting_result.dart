@@ -3,14 +3,14 @@ import 'package:wqhub/wq/wq.dart' as wq;
 
 @immutable
 class CountingResult {
-  final wq.Color winner;
-  final double scoreLead;
-  final List<List<wq.Color?>> ownership;
+  final wq.Color? winner;
+  final double? scoreLead;
+  final List<List<wq.Ownership>>? ownership;
 
   const CountingResult({
-    required this.winner,
-    required this.scoreLead,
-    required this.ownership,
+    this.winner,
+    this.scoreLead,
+    this.ownership,
   });
 
   @override

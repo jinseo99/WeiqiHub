@@ -1,0 +1,155 @@
+import 'dart:async';
+import 'dart:developer';
+import 'dart:io';
+import 'package:flutter/cupertino.dart';
+import 'package:wqhub/game_client/counting_result.dart';
+import 'package:wqhub/katago/katago_analysis.dart';
+import 'package:wqhub/katago/katago_engine.dart';
+import 'package:wqhub/katago/katago_ios_engine.dart';
+import 'package:wqhub/play/score_estimate_result.dart';
+import 'package:wqhub/wq/wq.dart' as wq;
+import 'package:wqhub/game_client/rules.dart';
+
+enum EngineState { disconnected, connecting, ready, thinking, error }
+
+enum AnalyzeState { preparing, idle, analyzing, error }
+
+typedef KataGoVersion = ({String engine, String network});
+
+class KataGo {
+  dynamic _engine;
+  wq.Color _turn = wq.Color.black;
+  KataGoVersion? version;
+
+  set turn(wq.Color value) {
+    _turn = value;
+  }
+
+  final ValueNotifier<EngineState> engineState =
+      ValueNotifier(EngineState.disconnected);
+  final ValueNotifier<AnalyzeState> analyzeState =
+      ValueNotifier(AnalyzeState.preparing);
+
+  final StreamController<KataGoAnalysis> _analysisController =
+      StreamController<KataGoAnalysis>.broadcast();
+  Stream<KataGoAnalysis> get analysisStream => _analysisController.stream;
+
+  /// Connect to the engine
+  Future<void> connect() async {
+    try {
+      engineState.value = EngineState.connecting;
+      if (Platform.isIOS) {
+        _engine = await KataGoIOSEngine.initEngine();
+      } else {
+        _engine = await KataGoEngine.initEngine();
+      }
+      version = await _engine?.fetchVersion();
+      engineState.value = EngineState.ready;
+      analyzeState.value = AnalyzeState.idle;
+    } catch (_) {
+      engineState.value = EngineState.error;
+    }
+  }
+
+  Future<void> startGame({
+    int boardSize = 19,
+    Rules rules = Rules.chinese,
+    double komi = 7.5,
+    int handicap = 0,
+  }) async {
+    await _engine!.startGame(boardSize, rules, komi, handicap);
+    engineState.value = EngineState.ready;
+  }
+
+  Future<T?> _withReadyState<T>(Future<T> Function() action,
+      {bool doAnalyze = true}) async {
+    engineState.value = EngineState.thinking;
+    try {
+      final result = await action();
+      engineState.value = EngineState.ready;
+      if (doAnalyze && analyzeState.value == AnalyzeState.analyzing) analyze();
+      return result;
+    } catch (e, trace) {
+      engineState.value = EngineState.error;
+      log('Katago Command Error: $e', stackTrace: trace);
+      return null;
+    }
+  }
+
+  Future<void> name() {
+    analyzeState.value = AnalyzeState.idle;
+    return _withReadyState(() => _engine!.name());
+  }
+
+  Future<wq.Move?> genMove(wq.Color color) {
+    _turn = color;
+    return _withReadyState(() => _engine!.genMove(color));
+  }
+
+  Future<void> playMove(wq.Move move, {bool doAnalyze = true}) {
+    _turn = move.col.opposite;
+    return _withReadyState(() => _engine!.playMove(move), doAnalyze: doAnalyze);
+  }
+
+  Future<void> undoMove({bool doAnalyze = true}) {
+    _turn = _turn.opposite;
+    return _withReadyState(() => _engine!.undoMove(), doAnalyze: doAnalyze);
+  }
+
+  Future<void> clearBoard({bool doAnalyze = false}) {
+    return _withReadyState(() => _engine!.clearBoard(), doAnalyze: doAnalyze);
+  }
+
+  Future<void> updateBoardsize(int boardSize, {bool doAnalyze = false}) {
+    return _withReadyState(() => _engine!.updateBoardsize(boardSize),
+        doAnalyze: doAnalyze);
+  }
+
+  Future<void> updateHandicap(int handicap, {bool doAnalyze = false}) {
+    return _withReadyState(() => _engine!.updateHandicap(handicap),
+        doAnalyze: doAnalyze);
+  }
+
+  Future<void> updateKomi(double komi, {bool doAnalyze = false}) {
+    return _withReadyState(() => _engine!.updateKomi(komi),
+        doAnalyze: doAnalyze);
+  }
+
+  Future<CountingResult?> score() {
+    return _withReadyState(() => _engine!.finalScore());
+  }
+
+  Future<ScoreEstimateResult?> estimate({
+    required wq.Color? Function(int, int) stateAt,
+    required wq.Color color,
+    required int blackCaptureCount,
+    required int whiteCaptureCount,
+    required double komi,
+  }) {
+    return _withReadyState(() => _engine!.estimate(
+        stateAt, color, blackCaptureCount, whiteCaptureCount, komi,
+        isAnalyze: analyzeState.value == AnalyzeState.analyzing));
+  }
+
+  Future<void> analyze() async {
+    engineState.value = EngineState.thinking;
+    if (analyzeState.value != AnalyzeState.analyzing)
+      analyzeState.value = AnalyzeState.analyzing;
+    try {
+      await for (final status in _engine!.analyzeStream(_turn)) {
+        if (engineState.value == EngineState.thinking)
+          engineState.value = EngineState.ready;
+        _analysisController.add(status); // stream updates
+      }
+    } catch (_) {
+      return;
+    }
+  }
+
+  void dispose() {
+    _engine?.close();
+    _analysisController.close();
+    engineState.dispose();
+    analyzeState.dispose();
+  }
+}

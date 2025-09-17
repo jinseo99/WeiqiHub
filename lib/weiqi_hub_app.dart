@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:wqhub/main_page.dart';
 import 'package:wqhub/routes.dart';
 import 'package:wqhub/settings/shared_preferences_inherited_widget.dart';
+import 'package:wqhub/settings/theme_notifier.dart';
 
 class WeiqiHubApp extends StatefulWidget {
   const WeiqiHubApp({super.key});
@@ -21,21 +23,25 @@ class _WeiqiHubAppState extends State<WeiqiHubApp> {
       colorSchemeSeed: Colors.blueAccent,
       brightness: Brightness.dark,
     );
-    return MaterialApp(
-      title: 'WeiqiHub',
-      theme: lightTheme,
-      darkTheme: darkTheme,
-      themeMode: context.settings.themeMode,
-      home: MainPage(
-        destination: MainPageDestination.home,
-        reloadAppTheme: () {
-          setState(() {});
+    return ChangeNotifierProvider(
+      create: (_) => ThemeNotifier(),
+      child: Consumer<ThemeNotifier>(
+        builder: (context, themeNotifier, _) {
+          return MaterialApp(
+            title: 'WeiqiHub',
+            theme: lightTheme,
+            darkTheme: darkTheme,
+            themeMode: context.settings.themeMode,
+            home: MainPage(
+              destination: MainPageDestination.home,
+            ),
+            routes: routes,
+            onGenerateRoute: onGenerateRoute,
+            navigatorObservers: [routeObserver],
+            debugShowCheckedModeBanner: false,
+          );
         },
       ),
-      routes: routes,
-      onGenerateRoute: onGenerateRoute,
-      navigatorObservers: [routeObserver],
-      debugShowCheckedModeBanner: false,
     );
   }
 }

@@ -42,7 +42,7 @@ class GameTree {
   final BoardState _board;
   final IMapOfSets<wq.Color, wq.Point> initialStones;
   GameTreeNode _cur;
-
+  int lastMoveNumber = 0;
   GameTreeNode get curNode => _cur;
   IMap<wq.Point, wq.Color> get stones => _board.stones;
 
@@ -56,7 +56,10 @@ class GameTree {
       return _cur;
     }
 
-    if (prune) _cur._next.clear();
+    if (prune) {
+      _cur._next.clear();
+      lastMoveNumber = _cur.moveNumber + 1;
+    }
 
     final diff = _board.move(mv);
     if (diff == null) return null;

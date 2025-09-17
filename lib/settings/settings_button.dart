@@ -1,11 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:wqhub/settings/settings_page.dart';
-import 'package:wqhub/settings/settings_route_arguments.dart';
 
 class SettingsButton extends StatelessWidget {
-  final Function() reloadAppTheme;
-
-  const SettingsButton({super.key, required this.reloadAppTheme});
+  const SettingsButton({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -14,7 +11,6 @@ class SettingsButton extends StatelessWidget {
         Navigator.pushNamed(
           context,
           SettingsPage.routeName,
-          arguments: SettingsRouteArguments(reloadAppTheme: reloadAppTheme),
         );
       },
       icon: Icon(Icons.settings),

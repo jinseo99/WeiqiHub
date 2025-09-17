@@ -38,7 +38,7 @@ class PlayerCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '${userInfo.username} [${userInfo.rank}]',
+                    '${userInfo.username ?? color.display()} ${userInfo.rank != null ? ' [${userInfo.rank!.name}]' : ''}',
                     overflow: TextOverflow.fade,
                     softWrap: false,
                   ),

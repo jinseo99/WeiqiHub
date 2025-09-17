@@ -33,8 +33,8 @@ class Board extends StatefulWidget with BoardGeometry {
 
   final MouseCursor cursor;
   final void Function(wq.Point)? onPointClicked;
-  final IMap<wq.Point, wq.Color> stones;
-  final IMapOfSets<wq.Point, Annotation> annotations;
+  final IMap<wq.Point?, wq.Color> stones;
+  final IMapOfSets<wq.Point?, Annotation> annotations;
   final wq.Color? turn;
   final bool confirmTap;
 
@@ -90,23 +90,23 @@ class _BoardState extends State<Board> {
       // Stone shadows
       if (widget.settings.stoneShadows)
         for (final e in widget.stones.entries)
-          if (widget.isPointVisible(e.key.$1, e.key.$2))
+          if (e.key != null && widget.isPointVisible(e.key!.$1, e.key!.$2))
             PositionedPoint(
-              key: _keyStoneShadow(e.key),
+              key: _keyStoneShadow(e.key!),
               size: widget.size,
               settings: widget.settings,
-              point: e.key,
+              point: e.key!,
               extraSize: widget.pointSize / 7,
               child: stoneShadow,
             ),
       // Stone widgets
       for (final e in widget.stones.entries)
-        if (widget.isPointVisible(e.key.$1, e.key.$2))
+        if (e.key != null && widget.isPointVisible(e.key!.$1, e.key!.$2))
           PositionedPoint(
             key: _keyStone(e.value, e.key),
             size: widget.size,
             settings: widget.settings,
-            point: e.key,
+            point: e.key!,
             child: e.value == wq.Color.black
                 ? widget.settings.theme.blackStone
                 : widget.settings.theme.whiteStone,
@@ -114,12 +114,12 @@ class _BoardState extends State<Board> {
       // Annotation widgets
       for (final e in widget.annotations.entries)
         for (final annotation in e.value)
-          if (widget.isPointVisible(e.key.$1, e.key.$2))
+          if (e.key != null && widget.isPointVisible(e.key!.$1, e.key!.$2))
             PositionedPoint(
-              key: _keyAnnotation(annotation, e.key),
+              key: _keyAnnotation(annotation, e.key!),
               size: widget.size,
               settings: widget.settings,
-              point: e.key,
+              point: e.key!,
               child: BoardAnnotation(annotation: annotation),
             ),
       // Highlighted point marker
@@ -321,7 +321,7 @@ class _BoardState extends State<Board> {
     }
   }
 
-  Key _keyStone(wq.Color col, wq.Point p) => ValueKey('$col$p');
+  Key _keyStone(wq.Color col, wq.Point? p) => ValueKey('$col$p');
   Key _keyStoneShadow(wq.Point p) => ValueKey('ss$p');
   Key _keyHoverStone(wq.Color col, wq.Point p) => ValueKey('h$col$p');
   Key _keyConfirmStone(wq.Color col, wq.Point p) => ValueKey('c$col$p');

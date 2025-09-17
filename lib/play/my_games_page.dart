@@ -98,10 +98,7 @@ class _MyGamesPageState extends State<MyGamesPage> {
         Navigator.pushNamed(
           context,
           GameRecordPage.routeName,
-          arguments: GameRecordRouteArguments(
-            summary: summary,
-            record: record,
-          ),
+          arguments: GameRecordRouteArguments(summary: summary, record: record),
         );
       },
       onError: (err) {

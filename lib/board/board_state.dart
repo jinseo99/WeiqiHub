@@ -39,6 +39,7 @@ class BoardState {
 
   bool canMove(wq.Move mv) {
     final (:col, :p) = mv;
+    if (p == null) return false;
     final (r, c) = p;
 
     // Check if point is valid
@@ -90,13 +91,16 @@ class BoardState {
 
   IList<wq.Point>? move(wq.Move mv) {
     final (:col, :p) = mv;
-    final (r, c) = p;
+
+    if (p == null) return null;
 
     // Check if point is valid
     if (!inside(p)) return null;
 
     // Check if point is empty
     if (this[p] != null) return null;
+
+    final (r, c) = p;
 
     // Add the new stone
     _state[r][c] = col;
@@ -153,6 +157,7 @@ class BoardState {
 
   void undo(wq.Move mv, IList<wq.Point> added) {
     final (:col, :p) = mv;
+    if (p == null) return;
     final (r, c) = p;
 
     assert(this[p] == col);

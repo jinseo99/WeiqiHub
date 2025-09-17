@@ -6,7 +6,6 @@ import 'package:wqhub/play/ai_lobby_page.dart';
 import 'package:wqhub/play/server_card.dart';
 import 'package:wqhub/settings/settings_button.dart';
 import 'package:wqhub/settings/settings_page.dart';
-import 'package:wqhub/settings/settings_route_arguments.dart';
 import 'package:wqhub/settings/shared_preferences_inherited_widget.dart';
 import 'package:wqhub/train/collections_page.dart';
 import 'package:wqhub/train/custom_exam_selection_page.dart';
@@ -29,18 +28,14 @@ enum MainPageDestination { home, play, train }
 
 class MainRouteArguments {
   final MainPageDestination destination;
-  final Function() reloadAppTheme;
 
-  const MainRouteArguments(
-      {required this.destination, required this.reloadAppTheme});
+  const MainRouteArguments({required this.destination});
 }
 
 class MainPage extends StatefulWidget {
   final MainPageDestination destination;
-  final Function() reloadAppTheme;
 
-  const MainPage(
-      {super.key, required this.destination, required this.reloadAppTheme});
+  const MainPage({super.key, required this.destination});
 
   @override
   State<MainPage> createState() => _MainPageState();
@@ -56,7 +51,7 @@ class _MainPageState extends WindowClassAwareState<MainPage> {
           ? AppBar(
               title: Text('WeiqiHub'),
               actions: <Widget>[
-                SettingsButton(reloadAppTheme: widget.reloadAppTheme),
+                SettingsButton(),
               ],
             )
           : null,
@@ -86,8 +81,6 @@ class _MainPageState extends WindowClassAwareState<MainPage> {
                 Navigator.pushNamed(
                   context,
                   SettingsPage.routeName,
-                  arguments: SettingsRouteArguments(
-                      reloadAppTheme: widget.reloadAppTheme),
                 );
               },
             ),
@@ -95,7 +88,7 @@ class _MainPageState extends WindowClassAwareState<MainPage> {
   }
 
   Widget _destinationBody() => switch (_selectedDestination) {
-        MainPageDestination.home => const _Home(),
+        MainPageDestination.home => _Home(),
         MainPageDestination.play => const _Play(),
         MainPageDestination.train => _Train(
               columns: switch (windowClass) {
@@ -115,14 +108,15 @@ class _MainPageState extends WindowClassAwareState<MainPage> {
 }
 
 class _Home extends StatelessWidget {
-  const _Home();
-
   @override
   Widget build(BuildContext context) {
     return Center(
       child: FloatingActionButton.extended(
         onPressed: () {
-          Navigator.pushNamed(context, LocalBoardPage.routeName);
+          Navigator.pushNamed(
+            context,
+            LocalBoardPage.routeName,
+          );
         },
         icon: Icon(Icons.grid_on),
         label: const Text('Board'),

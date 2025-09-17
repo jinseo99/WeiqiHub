@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:wqhub/wq/wq.dart' as wq;
 
 class CountingResultBottomSheet extends StatelessWidget {
-  final wq.Color winner;
-  final double scoreLead;
+  final wq.Color? winner;
+  final double? scoreLead;
   final Function() onAccept;
   final Function()? onReject;
 
@@ -17,6 +17,12 @@ class CountingResultBottomSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final record = (winner == null)
+        ? Text('Draw')
+        : (scoreLead == null)
+            ? Text('${winner.toString()}+ R')
+            : Text('${winner.toString()}+ $scoreLead');
+
     return Padding(
       padding: const EdgeInsets.all(8.0),
       child: Row(
@@ -26,7 +32,7 @@ class CountingResultBottomSheet extends StatelessWidget {
             width: 8,
           ),
           Expanded(
-            child: Text('${winner.toString()}+ $scoreLead'),
+            child: record,
           ),
           FilledButton(onPressed: onAccept, child: const Text('Accept')),
           FilledButton(onPressed: onReject, child: const Text('Reject')),

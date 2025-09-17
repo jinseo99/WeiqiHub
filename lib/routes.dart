@@ -13,7 +13,6 @@ import 'package:wqhub/settings/about_page.dart';
 import 'package:wqhub/settings/appearance_settings_page.dart';
 import 'package:wqhub/settings/behavior_settings_page.dart';
 import 'package:wqhub/settings/settings_page.dart';
-import 'package:wqhub/settings/settings_route_arguments.dart';
 import 'package:wqhub/settings/sound_settings_page.dart';
 import 'package:wqhub/train/collection_page.dart';
 import 'package:wqhub/train/collections_page.dart';
@@ -41,8 +40,6 @@ final Map<String, WidgetBuilder> routes = {
   AboutPage.routeName: (context) => AboutPage(),
   BehaviourSettingsPage.routeName: (context) => BehaviourSettingsPage(),
   SoundSettingsPage.routeName: (context) => SoundSettingsPage(),
-  // Local board
-  LocalBoardPage.routeName: (context) => LocalBoardPage(),
   // Play
   AILobbyPage.routeName: (context) => AILobbyPage(),
   // Train
@@ -63,15 +60,11 @@ Route<dynamic>? onGenerateRoute(RouteSettings settings) {
           settings,
           MainPage(
             destination: args.destination,
-            reloadAppTheme: args.reloadAppTheme,
           ));
     case SettingsPage.routeName:
-      final args = settings.arguments as SettingsRouteArguments;
-      return _mpr(settings, SettingsPage(reloadAppTheme: args.reloadAppTheme));
+      return _mpr(settings, SettingsPage());
     case AppearanceSettingsPage.routeName:
-      final args = settings.arguments as SettingsRouteArguments;
-      return _mpr(settings,
-          AppearanceSettingsPage(reloadAppTheme: args.reloadAppTheme));
+      return _mpr(settings, AppearanceSettingsPage());
     case SingleTaskPage.routeName:
       final args = settings.arguments as SingleTaskRouteArguments;
       return _mpr(settings, SingleTaskPage(task: args.task));
@@ -154,6 +147,8 @@ Route<dynamic>? onGenerateRoute(RouteSettings settings) {
             gameClient: args.gameClient,
             preset: args.preset,
           ));
+    case LocalBoardPage.routeName:
+      return _mpr(settings, LocalBoardPage());
     case GamePage.routeName:
       final args = settings.arguments as GameRouteArguments;
       return _mprNoPop(
@@ -165,7 +160,7 @@ Route<dynamic>? onGenerateRoute(RouteSettings settings) {
           ));
     case AIGamePage.routeName:
       final args = settings.arguments as AIGameRouteArguments;
-      return _mprNoPop(
+      return _mpr(
         settings,
         AIGamePage(
           rules: args.rules,
@@ -173,7 +168,6 @@ Route<dynamic>? onGenerateRoute(RouteSettings settings) {
           myColor: args.myColor,
           handicap: args.handicap,
           komi: args.komi,
-          moveSelection: args.moveSelection,
         ),
       );
   }
