@@ -3,7 +3,6 @@ import 'package:wqhub/board/board_page.dart';
 import 'package:wqhub/game_client/game_client.dart';
 import 'package:wqhub/game_client/game_record.dart';
 import 'package:wqhub/play/game_review_bar.dart';
-import 'package:wqhub/play/game_review_menu.dart';
 import 'package:wqhub/wq/annotated_game_tree.dart';
 import 'package:wqhub/wq/wq.dart' as wq;
 

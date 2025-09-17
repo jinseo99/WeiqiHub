@@ -253,7 +253,7 @@ abstract class BoardPageState<T extends BoardPage> extends State<T> {
   }
 
   Widget buildActionBar() {
-    return isGameOver && serverFeatures != null
+    return !isGameOver && serverFeatures != null
         ? GameplayBar(
             features: serverFeatures!,
             onPass: onPassClicked,

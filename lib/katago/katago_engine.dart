@@ -1,12 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'package:wqhub/game_client/counting_result.dart';
-import 'package:wqhub/game_client/rules.dart';
-import 'package:wqhub/katago/katago_analysis.dart';
 import 'package:wqhub/katago/katago_base_engine.dart';
-import 'package:wqhub/play/score_estimate_result.dart';
-import 'package:wqhub/wq/wq.dart' as wq;
 
 class KataGoEngine extends KataGoBaseEngine {
   final Process _process;
