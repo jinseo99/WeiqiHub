@@ -33,3 +33,4 @@ out/
 
 # Flutter platform-specific dirs
 web/
+katago_gtp.log
