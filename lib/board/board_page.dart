@@ -543,6 +543,24 @@ abstract class BoardPageState<T extends BoardPage> extends State<T> {
     setState(() {/* Update board */});
   }
 
+  void showGameResultAlert() {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text("Game Result"),
+          content: Text(gameResult?.description ?? ''),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text("OK"),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   void onPointClicked(wq.Point p) {
     final isLastMove = gameTree.lastMoveNumber == gameTree.curNode.moveNumber;
     if (!((isGameOver || (isLastMove && turn == myColor)) &&

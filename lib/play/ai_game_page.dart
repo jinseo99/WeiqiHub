@@ -77,7 +77,7 @@ class _AIGamePageState extends BoardPageState<AIGamePage> {
       forcedCountingMinMoveCount: const IMapConst({9: 55}),
       localTimeControl: false,
     );
-    // myColor = widget.myColor;
+    myColor = widget.myColor;
     myColor = wq.Color.white;
     boardSize = widget.boardSize;
     handicap = widget.handicap;
@@ -204,6 +204,7 @@ class _AIGamePageState extends BoardPageState<AIGamePage> {
                 isGameOver = true;
               });
               Navigator.pop(context);
+              showGameResultAlert();
             },
             onReject: () {
               _consecutivePasses = 0;
@@ -289,6 +290,7 @@ class _AIGamePageState extends BoardPageState<AIGamePage> {
             isGameOver = true;
           });
           Navigator.of(context).pop();
+          showGameResultAlert();
         },
         onNo: () {
           Navigator.of(context).pop();
