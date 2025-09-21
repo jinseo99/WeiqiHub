@@ -283,21 +283,6 @@ class _KataGoStatusBarState extends WindowClassAwareState<KataGoStatusBar> {
     final sign = lead >= 0 ? '+' : '−';
     return '$sign${lead.abs().toStringAsFixed(1)}';
   }
-
-  static String _formatDuration(Duration d) {
-    if (d.inHours > 0) {
-      final h = d.inHours;
-      final m = d.inMinutes % 60;
-      final s = d.inSeconds % 60;
-      return '${h}h ${m}m ${s}s';
-    }
-    if (d.inMinutes > 0) {
-      final m = d.inMinutes;
-      final s = d.inSeconds % 60;
-      return '${m}m ${s}s';
-    }
-    return '${d.inSeconds}s';
-  }
 }
 
 /// Small rounded chip used across the bar
@@ -368,33 +353,5 @@ class _StatChip extends StatelessWidget {
       return Tooltip(message: tooltip!, child: content);
     }
     return content;
-  }
-}
-
-class _ActionButton extends StatelessWidget {
-  final IconData icon;
-  final String? label;
-  final VoidCallback? onTap;
-
-  const _ActionButton({
-    required this.icon,
-    this.label,
-    this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return TextButton.icon(
-      style: TextButton.styleFrom(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      ),
-      onPressed: onTap,
-      icon: Icon(icon, size: 18),
-      label: label != null
-          ? Text(label!, style: theme.textTheme.labelSmall)
-          : const SizedBox.shrink(),
-    );
   }
 }

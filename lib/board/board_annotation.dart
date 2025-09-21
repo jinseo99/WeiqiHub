@@ -9,6 +9,7 @@ enum AnnotationShape {
   triangle,
   territory,
   variation,
+  policy
 }
 
 typedef Annotation = ({
@@ -127,6 +128,12 @@ class _AnnotationShapePainter extends CustomPainter {
         path.lineTo(side, 0);
         path.close();
         canvas.drawPath(path, paint);
+      case AnnotationShape.policy:
+        final center = Offset(size.width / 2, size.height / 2);
+        final paint = Paint()
+          ..style = PaintingStyle.fill
+          ..color = color;
+        canvas.drawCircle(center, size.width / 2.5, paint);
     }
   }
 

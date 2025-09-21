@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:wqhub/katago/katago.dart';
 import 'package:wqhub/katago/katago_analysis.dart';
 
 class WinrateBar extends StatefulWidget {
-  final KataGo katago;
+  final Stream<KataGoAnalysis> analysisStream;
   final bool horizontal;
 
   const WinrateBar({
     super.key,
-    required this.katago,
+    required this.analysisStream,
     this.horizontal = false,
   });
 
@@ -22,7 +21,7 @@ class _WinrateBarState extends State<WinrateBar> {
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<KataGoAnalysis>(
-      stream: widget.katago.analysisStream,
+      stream: widget.analysisStream,
       builder: (context, snap) {
         if (snap.data != null && snap.data!.rootInfo.blackWinrate != null) {
           _currentWinrate = snap.data!.rootInfo.blackWinrate!;

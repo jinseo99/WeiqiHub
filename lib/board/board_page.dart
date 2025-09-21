@@ -15,6 +15,7 @@ import 'package:wqhub/game_client/game_result.dart';
 import 'package:wqhub/game_client/rules.dart';
 import 'package:wqhub/game_client/server_features.dart';
 import 'package:wqhub/game_client/user_info.dart';
+import 'package:wqhub/katago/board_policy.dart';
 import 'package:wqhub/play/game_navigation_bar.dart';
 import 'package:wqhub/katago/katago.dart';
 import 'package:wqhub/katago/katago_status_bar.dart';
@@ -25,7 +26,7 @@ import 'package:wqhub/play/gameplay_menu.dart';
 import 'package:wqhub/play/player_card.dart';
 import 'package:wqhub/play/score_estimate_result.dart';
 import 'package:wqhub/play/score_estimate_sheet.dart';
-import 'package:wqhub/play/winrate_bar.dart';
+import 'package:wqhub/katago/winrate_bar.dart';
 import 'package:wqhub/save_sgf_form.dart';
 import 'package:wqhub/save_sgf_util.dart';
 import 'package:wqhub/settings/shared_preferences_inherited_widget.dart';
@@ -62,7 +63,6 @@ abstract class BoardPageState<T extends BoardPage> extends State<T> {
 
   wq.Color? myColor;
   IMapOfSets<wq.Point, Annotation>? territoryAnnotations;
-  IMapOfSets<wq.Point, Annotation>? policyAnnotations;
 
   UserInfo black = UserInfo.empty();
   UserInfo white = UserInfo.empty();
@@ -326,24 +326,32 @@ abstract class BoardPageState<T extends BoardPage> extends State<T> {
       border: border,
       stoneShadows: context.settings.stoneShadows,
     );
-    final board = LayoutBuilder(
-      builder: (context, constraints) {
-        final boardSize = constraints.biggest.shortestSide -
-            2 * (boardSettings.border?.size ?? 0);
-        return Board(
-          size: boardSize,
-          settings: boardSettings,
-          onPointClicked: onPointClicked,
-          turn: ((turn == myColor || isGameOver) && state == GameState.playing)
-              ? turn
-              : null,
-          stones: gameTree.stones,
-          annotations:
-              territoryAnnotations ?? policyAnnotations ?? gameTree.annotations,
-          confirmTap: context.settings.confirmMoves,
-        );
-      },
-    );
+    final board = LayoutBuilder(builder: (context, constraints) {
+      final boardSize = constraints.biggest.shortestSide -
+          2 * (boardSettings.border?.size ?? 0);
+      final baseBoard = Board(
+        size: boardSize,
+        settings: boardSettings,
+        onPointClicked: onPointClicked,
+        turn: ((turn == myColor || isGameOver) && state == GameState.playing)
+            ? turn
+            : null,
+        stones: gameTree.stones,
+        annotations: territoryAnnotations ?? gameTree.annotations,
+        confirmTap: context.settings.confirmMoves,
+      );
+      return ValueListenableBuilder<AnalyzeState>(
+        valueListenable: katago.analyzeState,
+        builder: (context, analyzeState, _) {
+          return analyzeState == AnalyzeState.analyzing
+              ? BoardPolicy(
+                  analysisStream: katago.analysisStream,
+                  boardSize: this.boardSize,
+                  child: baseBoard)
+              : baseBoard;
+        },
+      );
+    });
 
     return Scaffold(
       body: wideLayout
@@ -366,7 +374,8 @@ abstract class BoardPageState<T extends BoardPage> extends State<T> {
                             top: 0,
                             bottom: 0,
                             width: 20,
-                            child: WinrateBar(katago: katago),
+                            child: WinrateBar(
+                                analysisStream: katago.analysisStream),
                           ),
                         ],
                       ),
@@ -470,7 +479,8 @@ abstract class BoardPageState<T extends BoardPage> extends State<T> {
                                 top: 0,
                                 height: 20,
                                 child: WinrateBar(
-                                    katago: katago, horizontal: true),
+                                    analysisStream: katago.analysisStream,
+                                    horizontal: true),
                               ),
                             ],
                           ),
@@ -730,51 +740,5 @@ abstract class BoardPageState<T extends BoardPage> extends State<T> {
         mimeType: 'application/x-go-sgf',
       );
     }
-  }
-
-  void onTogglePolicy() {
-    /* 
-    TODO Update this code after implementing KataGo policy generation
-    Code from ai_game_page
-    Currently commented out until the new policy logic is integrated
-    */
-
-    /*
-    if (_policyAnnotations == null) {
-      _policyAnnotations = IMapOfSets.empty();
-      final policy = _engine!.policy(_turn);
-      for (int i = 0; i < widget.boardSize; ++i) {
-        for (int j = 0; j < widget.boardSize; ++j) {
-          final p = policy[i * widget.boardSize + j];
-          if (_gameTree.stones.containsKey((i, j))) continue;
-
-          var color = Color.fromARGB(255, 155, 155, 155);
-          final alpha = (p * 255).floor();
-          if (p < 0.20) {
-            color = Color.fromARGB(alpha, 255, 243, 59);
-          } else if (p < 0.40) {
-            color = Color.fromARGB(alpha, 253, 199, 12);
-          } else if (p < 0.60) {
-            color = Color.fromARGB(alpha, 243, 144, 63);
-          } else if (p < 0.80) {
-            color = Color.fromARGB(alpha, 237, 104, 60);
-          } else {
-            color = Color.fromARGB(alpha, 255, 62, 58);
-          }
-
-          _policyAnnotations = _policyAnnotations?.add((
-            i,
-            j
-          ), (
-            type: AnnotationShape.dot.u21,
-            color: color,
-          ));
-        }
-      }
-    } else {
-      _policyAnnotations = null;
-    }
-    setState(() {});
-  */
   }
 }

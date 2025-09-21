@@ -22,6 +22,7 @@ class Board extends StatefulWidget with BoardGeometry {
     required this.turn,
     required this.stones,
     required this.annotations,
+    this.policyAnnotations,
     required this.confirmTap,
   });
 
@@ -35,6 +36,7 @@ class Board extends StatefulWidget with BoardGeometry {
   final void Function(wq.Point)? onPointClicked;
   final IMap<wq.Point?, wq.Color> stones;
   final IMapOfSets<wq.Point?, Annotation> annotations;
+  final IMapOfSets<wq.Point?, Annotation>? policyAnnotations;
   final wq.Color? turn;
   final bool confirmTap;
 
@@ -122,6 +124,19 @@ class _BoardState extends State<Board> {
               point: e.key!,
               child: BoardAnnotation(annotation: annotation),
             ),
+      if (widget.policyAnnotations != null)
+        // Policy annotation widgets
+        for (final e in widget.policyAnnotations!.entries)
+          for (final annotation in e.value)
+            if (e.key != null && widget.isPointVisible(e.key!.$1, e.key!.$2))
+              PositionedPoint(
+                key: _keyAnnotation(annotation, e.key!),
+                size: widget.size,
+                settings: widget.settings,
+                point: e.key!,
+                child: BoardAnnotation(annotation: annotation),
+              ),
+
       // Highlighted point marker
       if (widget.turn != null && lastHoverPoint != null)
         PositionedPoint(
