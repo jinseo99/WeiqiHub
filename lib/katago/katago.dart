@@ -146,6 +146,14 @@ class KataGo {
     }
   }
 
+  Future<wq.Move?> passThenGenMove(wq.Color turn) async {
+    await playMove((col: turn, p: (-1, -1)));
+    final mv = await genMove(turn.opposite);
+    await undoMove();
+    await undoMove();
+    return mv;
+  }
+
   void dispose() {
     _engine?.close();
     _analysisController.close();

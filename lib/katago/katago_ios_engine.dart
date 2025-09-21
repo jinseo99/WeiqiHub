@@ -4,12 +4,17 @@ import 'package:wqhub/katago/katago_base_engine.dart';
 import 'package:wqhub/katago/native_bridge.dart';
 
 class KataGoIOSEngine extends KataGoBaseEngine {
-  KataGoIOSEngine._internal({required super.stdoutController});
+  late final StreamSubscription _eventSub;
+
+  KataGoIOSEngine._internal(
+      {required super.stdoutController, required StreamSubscription eventSub}) {
+    _eventSub = eventSub;
+  }
 
   static Future<KataGoIOSEngine> initEngine({
     String modelPath =
         'assets/katago/kata1-b18c384nbt-s9996604416-d4316597426.bin.gz',
-    String configPath = 'assets/katago/gtp.json',
+    String configPath = 'assets/katago/gtp.cfg',
     int nnLen = 19,
     bool useMetal = true,
     String? coremlModelPath,
@@ -29,11 +34,11 @@ class KataGoIOSEngine extends KataGoBaseEngine {
     final stdoutController = StreamController<String>.broadcast();
     final eventChannel =
         EventChannel('com.katago/lines').receiveBroadcastStream();
-    eventChannel.listen((line) {
+    final eventSub = eventChannel.listen((line) {
       stdoutController.add(line as String);
     });
-
-    return KataGoIOSEngine._internal(stdoutController: stdoutController);
+    return KataGoIOSEngine._internal(
+        stdoutController: stdoutController, eventSub: eventSub);
   }
 
   @override
@@ -42,6 +47,7 @@ class KataGoIOSEngine extends KataGoBaseEngine {
 
   @override
   void close() {
+    _eventSub.cancel();
     NativeBridge.sendCommand('quit');
     NativeBridge.sendMessage('\n');
     super.close();

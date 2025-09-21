@@ -1,5 +1,6 @@
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter/material.dart';
+import 'package:logging/logging.dart';
 import 'package:wqhub/audio/audio_controller.dart';
 import 'package:wqhub/board/board_page.dart';
 import 'package:wqhub/confirm_dialog.dart';
@@ -58,7 +59,7 @@ class AIGamePage extends BoardPage {
 
 class _AIGamePageState extends BoardPageState<AIGamePage> {
   @override
-  void afterBoardSetup() {
+  Future<void> afterBoardSetup() async {
     if (myColor == wq.Color.white) genMove();
   }
 
@@ -66,6 +67,7 @@ class _AIGamePageState extends BoardPageState<AIGamePage> {
 
   @override
   void initState() {
+    log = Logger('AIGamePage');
     serverFeatures = ServerFeatures(
       manualCounting: false,
       automaticCounting: true,
@@ -109,7 +111,7 @@ class _AIGamePageState extends BoardPageState<AIGamePage> {
   }
 
   @override
-  void onPassClicked() async {
+  void onPassClicked() {
     // A pass can only processed in one of the following cases:
     //  - game is ongoing and it's our turn
     if (state != GameState.playing) return;
@@ -120,27 +122,16 @@ class _AIGamePageState extends BoardPageState<AIGamePage> {
       ));
       return;
     }
-    _consecutivePasses++;
-    if (_consecutivePasses >= 2) {
-      gameOver(await katago.score());
-      return;
-    }
-    await katago.playMove((col: turn, p: (-1, -1)));
-    final mv = await pickMove(turn.opposite);
-    if (mv == null) return;
-    if (mv.p == null) {
-      gameOver(CountingResult(winner: myColor));
-      return;
-    }
-    final (r, c) = mv.p!;
-    if (r < 0) {
-      AudioController().pass();
-      gameOver(await katago.score());
-    }
+
+    katago.playMove((col: turn, p: (-1, -1))).then((_) {
+      _consecutivePasses++;
+      turn = turn.opposite;
+      genMove();
+    });
   }
 
   @override
-  void onAutomaticCountingClicked() async {
+  void onAutomaticCountingClicked() {
     if (state != GameState.playing) return;
     if (turn != myColor) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -149,31 +140,24 @@ class _AIGamePageState extends BoardPageState<AIGamePage> {
       ));
       return;
     }
-    setState(() {
-      state = GameState.counting;
-    });
-    await katago.playMove((col: turn, p: (-1, -1)));
-    final mv = await pickMove(turn.opposite);
-    if (mv == null) return;
-    if (mv.p == null) {
-      gameOver(CountingResult(winner: myColor));
-      return;
-    }
-    final (r, c) = mv.p!;
-    if (r < 0) {
-      AudioController().pass();
-      gameOver(await katago.score());
-    } else {
-      await katago.undoMove();
-      await katago.undoMove();
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('Keep Playing'),
-        showCloseIcon: true,
-      ));
-      setState(() {
-        state = GameState.playing;
+    katago.passThenGenMove(turn).then((mv) {
+      if (state == GameState.acking) {
+        setState(() {
+          state = GameState.playing;
+        });
+      }
+      if (mv == null || mv.p == null || mv.p!.$1 > 0) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Keep Playing'),
+          showCloseIcon: true,
+        ));
+        return;
+      }
+      katago.score().then((res) {
+        maybeGameOver(res);
       });
-    }
+    });
+    state = GameState.acking;
   }
 
   @override
@@ -197,12 +181,11 @@ class _AIGamePageState extends BoardPageState<AIGamePage> {
     }
 
     katago.score().then((res) {
-      setState(() {});
-      gameOver(res);
+      maybeGameOver(res);
     });
   }
 
-  void gameOver(CountingResult? res) {
+  void maybeGameOver(CountingResult? res) {
     if (res == null) return;
     showModalBottomSheet(
         context: context,
@@ -214,7 +197,6 @@ class _AIGamePageState extends BoardPageState<AIGamePage> {
             onAccept: () {
               setState(() {
                 gameResult = createGameResult(res.winner, res.scoreLead);
-                state = GameState.over;
                 territoryAnnotations = null;
                 analysisEnabled = true;
                 annotationButton = false;
@@ -235,26 +217,48 @@ class _AIGamePageState extends BoardPageState<AIGamePage> {
         });
   }
 
-  @override
-  void genMove() async {
-    if (state != GameState.playing) return;
-    final mv = await pickMove(turn);
-    if (mv == null) return;
-    if (mv.p == null) gameOver(CountingResult(winner: myColor));
-    final (r, c) = mv.p!;
-    turn = turn.opposite;
-
-    if (r < 0) {
-      AudioController().pass();
-      _consecutivePasses++;
-      if (_consecutivePasses >= 2) gameOver(await katago.score());
-    } else {
-      final node = gameTree.moveAnnotated(mv, mode: AnnotationMode.mainline);
-      if (node != null) {
-        _consecutivePasses = 0;
-      }
+  void genMove() {
+    final isLastMove = gameTree.lastMoveNumber == gameTree.curNode.moveNumber;
+    if (!((isGameOver || isLastMove) && state == GameState.playing)) {
+      return;
     }
-    setState(() {});
+    if (state == GameState.playing) {
+      pickMove(turn).then((mv) {
+        if (state == GameState.acking) {
+          setState(() {
+            turn = turn.opposite;
+            state = GameState.playing;
+          });
+        }
+        if (mv == null) throw Exception('No valid move');
+        if (mv.p == null) maybeGameOver(CountingResult(winner: myColor));
+        final (r, c) = mv.p!;
+        if (r < 0) {
+          AudioController().pass();
+          _consecutivePasses++;
+          if (_consecutivePasses >= 2) {
+            katago.score().then((res) {
+              maybeGameOver(res);
+            });
+          }
+        } else {
+          final node =
+              gameTree.moveAnnotated(mv, mode: AnnotationMode.mainline);
+          if (node != null) {
+            _consecutivePasses = 0;
+          }
+        }
+      }, onError: (err) {
+        log.fine('genmove error: $err');
+        // If the move could not be processed, undo it
+        if (state != GameState.acking) return;
+        gameTree.undo();
+        setState(() {
+          state = GameState.playing;
+        });
+      });
+      state = GameState.acking;
+    }
   }
 
   Future<wq.Move?> pickMove(wq.Color turn) {
@@ -278,7 +282,6 @@ class _AIGamePageState extends BoardPageState<AIGamePage> {
         onYes: () {
           setState(() {
             gameResult = createGameResult(myColor?.opposite, null);
-            state = GameState.over;
             territoryAnnotations = null;
             analysisEnabled = true;
             annotationButton = false;

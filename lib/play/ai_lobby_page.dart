@@ -21,11 +21,11 @@ class AILobbyPage extends StatelessWidget {
             ListTile(
               leading: const Text('9×9'),
               title: const Text('Even game'),
-              subtitle: const Text('Rules: chinese'),
+              subtitle: const Text('Rules: Japanese'),
               onTap: () {
                 Navigator.pushNamed(context, AIGamePage.routeName,
                     arguments: AIGameRouteArguments(
-                      rules: Rules.chinese,
+                      rules: Rules.japanese,
                       boardSize: 9,
                       myColor:
                           Random().nextBool() ? wq.Color.black : wq.Color.white,

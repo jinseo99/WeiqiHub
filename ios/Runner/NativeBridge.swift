@@ -82,20 +82,16 @@ final class NativeBridge: NSObject {
                                     configPath: configPath,
                                     nnLen: nnLen,
                                     humanSLEnabled: humanSLEnabled)
-                print("KataGo GTP thread exited")
             }
-            thread.stackSize = 4096 * 256
+            thread.stackSize = 4096 * 512
             thread.start()
 
             messageTask = Task {
                 while true {
                     if Task.isCancelled {
-                        print("Message fetching task cancelled")
                         break
                     }
-                    print("Fetching KataGo line...")
                     let line = KataGoHelper.getMessageLine()
-                    print("KataGo line: \(line)")
                     await KataGoStreamHandler.shared.pushLine(line)
                     try? await Task.sleep(nanoseconds: 10000000) // Sleep for 0.01 seconds
                 }

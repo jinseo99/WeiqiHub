@@ -35,8 +35,8 @@ class _GameRecordPageState extends BoardPageState<GameRecordPage> {
   @override
   wq.Color? get myColor => turn;
   @override
-  void afterBoardSetup() {
-    _initBoard();
+  Future<void> afterBoardSetup() async {
+    await _initBoard();
   }
 
   @override
@@ -56,15 +56,14 @@ class _GameRecordPageState extends BoardPageState<GameRecordPage> {
     super.initState();
   }
 
-  void _initBoard() async {
+  Future<void> _initBoard() async {
     for (final mv in widget.record.moves) {
       if (mv.p == null) continue;
       final (r, c) = mv.p!;
       if (r >= 0) {
-        await katago.playMove(mv).then((_) {
-          gameTree.moveAnnotated(mv, mode: AnnotationMode.mainline);
-          turn = mv.col.opposite;
-        });
+        await katago.playMove(mv);
+        gameTree.moveAnnotated(mv, mode: AnnotationMode.mainline);
+        turn = mv.col.opposite;
       }
     }
     setState(() {});

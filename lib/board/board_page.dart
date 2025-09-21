@@ -3,6 +3,7 @@ import 'package:extension_type_unions/extension_type_unions.dart';
 
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter/material.dart';
+import 'package:logging/logging.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wqhub/audio/audio_controller.dart';
 import 'package:wqhub/board/board.dart';
@@ -35,7 +36,6 @@ import 'package:wqhub/wq/wq.dart' as wq;
 enum GameState {
   preparing,
   playing,
-  waiting,
   acking,
   agreeToCounting,
   counting,
@@ -47,6 +47,7 @@ abstract class BoardPage extends StatefulWidget {
 }
 
 abstract class BoardPageState<T extends BoardPage> extends State<T> {
+  late Logger log;
   int boardSize = 19;
   int handicap = 0;
   double komi = 7.5;
@@ -113,7 +114,7 @@ abstract class BoardPageState<T extends BoardPage> extends State<T> {
     super.dispose();
   }
 
-  void afterBoardSetup() {}
+  Future<void> afterBoardSetup() async {}
 
   GameResult createGameResult(wq.Color? winner, double? scoreLead) {
     if (winner == null) {
@@ -333,8 +334,7 @@ abstract class BoardPageState<T extends BoardPage> extends State<T> {
           size: boardSize,
           settings: boardSettings,
           onPointClicked: onPointClicked,
-          turn: ((turn == myColor && state == GameState.playing) ||
-                  state == GameState.over)
+          turn: ((turn == myColor || isGameOver) && state == GameState.playing)
               ? turn
               : null,
           stones: gameTree.stones,
@@ -544,11 +544,9 @@ abstract class BoardPageState<T extends BoardPage> extends State<T> {
   }
 
   void onPointClicked(wq.Point p) {
-    if (!(((isGameOver ||
-                gameTree.lastMoveNumber == gameTree.curNode.moveNumber) &&
-            state == GameState.playing &&
-            turn == myColor) ||
-        state == GameState.over)) {
+    final isLastMove = gameTree.lastMoveNumber == gameTree.curNode.moveNumber;
+    if (!((isGameOver || (isLastMove && turn == myColor)) &&
+        state == GameState.playing)) {
       return;
     }
     _closeScoreCard();
@@ -561,16 +559,26 @@ abstract class BoardPageState<T extends BoardPage> extends State<T> {
 
     AudioController().playForNode(gameTree.curNode);
 
-    setState(() {
-      state = GameState.waiting;
-    });
-    katago.playMove(mv).then((_) {
-      setState(() {
-        turn = turn.opposite;
-        state = isGameOver ? GameState.over : GameState.playing;
+    if (state == GameState.playing) {
+      katago.playMove(mv).then((_) {
+        if (state == GameState.acking) {
+          setState(() {
+            turn = turn.opposite;
+            state = GameState.playing;
+          });
+        }
+        onMovePlayed();
+      }, onError: (err) {
+        log.fine('move error: $err');
+        // If the move could not be processed, undo it
+        if (state != GameState.acking) return;
+        gameTree.undo();
+        setState(() {
+          state = GameState.playing;
+        });
       });
-      onMovePlayed();
-    });
+      state = GameState.acking;
+    }
   }
 
   void onLeaveClicked() {
@@ -578,7 +586,6 @@ abstract class BoardPageState<T extends BoardPage> extends State<T> {
   }
 
   void onMovePlayed() {}
-  void genMove() {}
   void onPassClicked() {}
   void onAutomaticCountingClicked() {}
   void onForceCountingClicked() {}
@@ -612,18 +619,15 @@ abstract class BoardPageState<T extends BoardPage> extends State<T> {
   }
 
   void onScoreEstimateClicked() {
-    GameState temp = state;
-    if (!(state == GameState.over ||
-        (state == GameState.playing && turn == myColor))) return;
-    setState(() {
-      state = GameState.counting;
-    });
+    if (!(state == GameState.playing && (turn == myColor || isGameOver)))
+      return;
     scoreEstimate().then((res) {
       setState(() {
         _scoreResult = res;
-        state = temp;
+        state = GameState.playing;
       });
     });
+    state = GameState.acking;
   }
 
   Future<void> onAISensei() async {
