@@ -64,8 +64,11 @@ abstract class KataGoBaseEngine {
   Stream<KataGoAnalysis> analyzeStream(wq.Color turn,
       {String command = "kata-analyze 10 rootInfo true"}) async* {
     final controller = StreamController<KataGoAnalysis>();
+    bool started = false;
     final sub = stdoutController.stream.listen((line) {
-      if (line.startsWith('info')) {
+      if (line.startsWith('=')) {
+        started = true;
+      } else if (started && line.startsWith('info')) {
         controller.add(KataGoAnalysis.fromInfoLines(line, turn));
       }
     });
