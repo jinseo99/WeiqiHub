@@ -30,7 +30,7 @@ class _BoardPolicyState extends State<BoardPolicy> {
       stream: widget.analysisStream,
       builder: (context, snap) {
         if (snap.data != null) {
-          _policyAnnotations = _policyFromInfoList(snap.data!.infoList);
+          policy(snap.data!.infoList);
         }
         return Board(
           size: widget.child.size,
@@ -46,8 +46,8 @@ class _BoardPolicyState extends State<BoardPolicy> {
     );
   }
 
-  IMapOfSets<wq.Point, Annotation> _policyFromInfoList(List<Info> infoList) {
-    IMapOfSets<wq.Point, Annotation> annotations = IMapOfSets.empty();
+  void policy(List<Info> infoList) {
+    _policyAnnotations = IMapOfSets.empty();
     for (var info in infoList) {
       if (info.move == null) continue;
       final pt = wq.parseGtpPoint(info.move!, widget.boardSize);
@@ -56,10 +56,9 @@ class _BoardPolicyState extends State<BoardPolicy> {
       if (widget.child.annotations.containsKey((i, j))) continue;
       var color = colorFromPriorHSV(info.prior ?? 0.0);
 
-      annotations = annotations.add((i, j),
+      _policyAnnotations = _policyAnnotations?.add((i, j),
           (type: AnnotationShape.policy.u21, color: color, thickness: null));
     }
-    return annotations;
   }
 
   Color colorFromPriorHSV(double prior) {

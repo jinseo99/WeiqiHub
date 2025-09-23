@@ -33,6 +33,7 @@ class KataGo {
   final StreamController<KataGoAnalysis> _analysisController =
       StreamController<KataGoAnalysis>.broadcast();
   Stream<KataGoAnalysis> get analysisStream => _analysisController.stream;
+  StreamSubscription<KataGoAnalysis>? _analyzeSub;
 
   /// Connect to the engine
   Future<void> connect() async {
@@ -43,7 +44,7 @@ class KataGo {
       } else {
         _engine = await KataGoEngine.initEngine();
       }
-      version = await _engine?.fetchVersion();
+      // version = await _engine?.fetchVersion();
       engineState.value = EngineState.ready;
       analyzeState.value = AnalyzeState.idle;
     } catch (_) {
@@ -61,7 +62,7 @@ class KataGo {
     engineState.value = EngineState.ready;
   }
 
-  Future<T?> _withReadyState<T>(Future<T> Function() action,
+  Future<T?> actionWrapperWithReturn<T>(Future<T> Function() action,
       {bool doAnalyze = true}) async {
     engineState.value = EngineState.thinking;
     try {
@@ -76,47 +77,61 @@ class KataGo {
     }
   }
 
+  Future<T?> actionWrapper<T>(Future<T> Function() action,
+      {bool doAnalyze = true}) async {
+    engineState.value = EngineState.thinking;
+    try {
+      action();
+      engineState.value = EngineState.ready;
+      if (doAnalyze && analyzeState.value == AnalyzeState.analyzing) analyze();
+      return null;
+    } catch (e, trace) {
+      engineState.value = EngineState.error;
+      log('Katago Command Error: $e', stackTrace: trace);
+      return null;
+    }
+  }
+
   Future<void> name() {
     analyzeState.value = AnalyzeState.idle;
-    return _withReadyState(() => _engine!.name());
+    return actionWrapper(() => _engine!.name());
   }
 
   Future<wq.Move?> genMove(wq.Color color) {
     _turn = color;
-    return _withReadyState(() => _engine!.genMove(color));
+    return actionWrapperWithReturn(() => _engine!.genMove(color));
   }
 
   Future<void> playMove(wq.Move move, {bool doAnalyze = true}) {
     _turn = move.col.opposite;
-    return _withReadyState(() => _engine!.playMove(move), doAnalyze: doAnalyze);
+    return actionWrapper(() => _engine!.playMove(move), doAnalyze: doAnalyze);
   }
 
   Future<void> undoMove({bool doAnalyze = true}) {
     _turn = _turn.opposite;
-    return _withReadyState(() => _engine!.undoMove(), doAnalyze: doAnalyze);
+    return actionWrapper(() => _engine!.undoMove(), doAnalyze: doAnalyze);
   }
 
   Future<void> clearBoard({bool doAnalyze = false}) {
-    return _withReadyState(() => _engine!.clearBoard(), doAnalyze: doAnalyze);
+    return actionWrapper(() => _engine!.clearBoard(), doAnalyze: doAnalyze);
   }
 
   Future<void> updateBoardsize(int boardSize, {bool doAnalyze = false}) {
-    return _withReadyState(() => _engine!.updateBoardsize(boardSize),
+    return actionWrapper(() => _engine!.updateBoardsize(boardSize),
         doAnalyze: doAnalyze);
   }
 
   Future<void> updateHandicap(int handicap, {bool doAnalyze = false}) {
-    return _withReadyState(() => _engine!.updateHandicap(handicap),
+    return actionWrapper(() => _engine!.updateHandicap(handicap),
         doAnalyze: doAnalyze);
   }
 
   Future<void> updateKomi(double komi, {bool doAnalyze = false}) {
-    return _withReadyState(() => _engine!.updateKomi(komi),
-        doAnalyze: doAnalyze);
+    return actionWrapper(() => _engine!.updateKomi(komi), doAnalyze: doAnalyze);
   }
 
   Future<CountingResult?> score() {
-    return _withReadyState(() => _engine!.finalScore());
+    return actionWrapperWithReturn(() => _engine!.finalScore());
   }
 
   Future<ScoreEstimateResult?> estimate({
@@ -126,29 +141,27 @@ class KataGo {
     required int whiteCaptureCount,
     required double komi,
   }) {
-    return _withReadyState(() => _engine!.estimate(
+    return actionWrapperWithReturn(() => _engine!.estimate(
         stateAt, color, blackCaptureCount, whiteCaptureCount, komi,
         isAnalyze: analyzeState.value == AnalyzeState.analyzing));
   }
 
   Future<void> analyze() async {
+    await _analyzeSub?.cancel();
+
     engineState.value = EngineState.thinking;
-    if (analyzeState.value != AnalyzeState.analyzing)
-      analyzeState.value = AnalyzeState.analyzing;
-    try {
-      await for (final status in _engine!.analyzeStream(_turn)) {
-        if (engineState.value == EngineState.thinking)
-          engineState.value = EngineState.ready;
-        _analysisController.add(status); // stream updates
-      }
-    } catch (_) {
-      return;
-    }
+    analyzeState.value = AnalyzeState.analyzing;
+
+    _analyzeSub = _engine!.analyzeStream(_turn).listen((status) {
+      if (engineState.value == EngineState.thinking)
+        engineState.value = EngineState.ready;
+      _analysisController.add(status);
+    }, onDone: () => _analyzeSub = null, onError: (_) => _analyzeSub = null);
   }
 
-  Future<wq.Move?> passThenGenMove(wq.Color turn) async {
-    await playMove((col: turn, p: (-1, -1)));
-    final mv = await genMove(turn.opposite);
+  Future<wq.Move?> passThenGenMove() async {
+    await playMove((col: _turn, p: (-1, -1)));
+    final mv = await genMove(_turn.opposite);
     await undoMove();
     await undoMove();
     return mv;

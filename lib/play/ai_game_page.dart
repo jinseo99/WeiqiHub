@@ -140,7 +140,7 @@ class _AIGamePageState extends BoardPageState<AIGamePage> {
       ));
       return;
     }
-    katago.passThenGenMove(turn).then((mv) {
+    katago.passThenGenMove().then((mv) {
       if (state == GameState.acking) {
         setState(() {
           state = GameState.playing;
