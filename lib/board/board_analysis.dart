@@ -52,6 +52,8 @@ class _BoardAnalysisState extends State<BoardAnalysis> {
           } else {
             policy(snap.data!.infoList);
           }
+        } else {
+          _annotations = null;
         }
         return Board(
           size: widget.child.size,
