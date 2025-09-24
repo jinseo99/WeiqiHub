@@ -11,78 +11,124 @@ import 'package:wqhub/wq/wq.dart' as wq;
 abstract class KataGoBaseEngine {
   int boardSize = 19;
   final StreamController<String> stdoutController;
+  Future<void> _commandQueue = Future.value();
+  Completer<void>? _analyzeCancelCompleter;
 
   KataGoBaseEngine({required this.stdoutController});
+
+  Future<T> enqueueCommand<T>(Future<T> Function() command) {
+    final completer = Completer<T>();
+    _commandQueue = _commandQueue.then((_) =>
+        command().then(completer.complete).catchError(completer.completeError));
+    return completer.future;
+  }
+
+  void _enqueueAnalyze(String command, wq.Color turn,
+      void Function(StreamController<KataGoAnalysis>) onStream) {
+    // Cancel any ongoing or queued analysis
+    if (_analyzeCancelCompleter != null &&
+        !_analyzeCancelCompleter!.isCompleted) {
+      _analyzeCancelCompleter!.complete();
+    }
+    final thisCompleter = _analyzeCancelCompleter = Completer<void>();
+
+    // Chain analysis after command queue and previous analysis
+    _commandQueue.then((_) async {
+      if (thisCompleter.isCompleted) return;
+      final controller = StreamController<KataGoAnalysis>();
+      bool started = false;
+      String? prevLine;
+      final sub = stdoutController.stream.listen((line) {
+        if (thisCompleter.isCompleted) return;
+        if (line.startsWith('=')) {
+          started = true;
+        } else if (started && line.startsWith('info') && line != prevLine) {
+          controller.add(KataGoAnalysis.fromInfoLines(line, turn));
+          prevLine = line;
+        }
+      });
+      sendRawCommand(command);
+
+      // Expose the stream to the caller
+      onStream(controller);
+
+      // Wait for cancellation or stream close
+      await thisCompleter.future;
+      await sub.cancel();
+      await controller.close();
+    });
+  }
+
+  void cancelAnalyze() {
+    if (_analyzeCancelCompleter != null &&
+        !_analyzeCancelCompleter!.isCompleted) {
+      _analyzeCancelCompleter!.complete();
+    }
+  }
 
   void sendRawCommand(String command);
 
   Future<String> sendCommand(String command) {
-    final buffer = StringBuffer();
-    bool started = false;
-    final completer = Completer<String>();
-    late final StreamSubscription<String> sub;
-    sub = stdoutController.stream.listen((line) {
-      if (line.startsWith('=') || line.startsWith('?')) {
-        started = true;
-        buffer.writeln(line.substring(1).trim());
-      } else if (started) {
-        if (line.trim().isEmpty) {
+    return enqueueCommand(() async {
+      final buffer = StringBuffer();
+      bool started = false;
+      final completer = Completer<String>();
+      late final StreamSubscription<String> sub;
+      sub = stdoutController.stream.listen((line) {
+        if (line.startsWith('=') || line.startsWith('?')) {
+          started = true;
+          buffer.writeln(line.substring(1).trim());
+        } else if (started) {
+          if (line.trim().isEmpty) {
+            if (!completer.isCompleted) {
+              completer.complete(buffer.toString().trim());
+            }
+            sub.cancel();
+          } else {
+            buffer.writeln(line);
+          }
+        }
+      });
+      sendRawCommand(command);
+      return completer.future;
+    });
+  }
+
+  Future<String> sendAnalyzeCommand(String command) async {
+    return enqueueCommand(() async {
+      final completer = Completer<String>();
+      final buffer = StringBuffer();
+      late final StreamSubscription sub;
+      bool started = false;
+      sub = stdoutController.stream.listen((line) {
+        if (line.startsWith('=') || line.startsWith('?')) {
+          started = true;
+        } else if (started && line.startsWith('info')) {
+          buffer.writeln(line);
           if (!completer.isCompleted) {
             completer.complete(buffer.toString().trim());
           }
           sub.cancel();
-        } else {
-          buffer.writeln(line);
         }
-      }
-    });
-    sendRawCommand(command);
-    return completer.future;
-  }
+      });
 
-  Future<String> sendAnalyzeCommand(String command) async {
-    final completer = Completer<String>();
-    final buffer = StringBuffer();
-    late final StreamSubscription sub;
-    bool started = false;
-    sub = stdoutController.stream.listen((line) {
-      if (line.startsWith('=') || line.startsWith('?')) {
-        started = true;
-      } else if (started && line.startsWith('info')) {
-        buffer.writeln(line);
-        if (!completer.isCompleted) {
-          completer.complete(buffer.toString().trim());
-        }
-        sub.cancel();
-      }
+      sendRawCommand(command);
+      return completer.future;
     });
-
-    sendRawCommand(command);
-    return completer.future;
   }
 
   Stream<KataGoAnalysis> analyzeStream(wq.Color turn,
-      {String command = "kata-analyze 10 rootInfo true"}) async* {
+      {String command = "kata-analyze 10 rootInfo true"}) {
     final controller = StreamController<KataGoAnalysis>();
-    bool started = false;
-    String? prevLine;
-
-    final sub = stdoutController.stream.listen((line) {
-      if (line.startsWith('=')) {
-        started = true;
-      } else if (started && line.startsWith('info') && line != prevLine) {
-        controller.add(KataGoAnalysis.fromInfoLines(line, turn));
-        prevLine = line;
-      }
+    _enqueueAnalyze(command, turn, (c) {
+      c.stream.listen(
+        controller.add,
+        onDone: controller.close,
+        onError: controller.addError,
+        cancelOnError: true,
+      );
     });
-
-    sendRawCommand(command);
-    try {
-      yield* controller.stream;
-    } finally {
-      await sub.cancel();
-      await controller.close();
-    }
+    return controller.stream;
   }
 
   Future<ScoreEstimateResult> estimate(wq.Color? Function(int, int) stateAt,
