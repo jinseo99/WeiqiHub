@@ -65,11 +65,14 @@ abstract class KataGoBaseEngine {
       {String command = "kata-analyze 10 rootInfo true"}) async* {
     final controller = StreamController<KataGoAnalysis>();
     bool started = false;
+    String? prevLine;
+
     final sub = stdoutController.stream.listen((line) {
       if (line.startsWith('=')) {
         started = true;
-      } else if (started && line.startsWith('info')) {
+      } else if (started && line.startsWith('info') && line != prevLine) {
         controller.add(KataGoAnalysis.fromInfoLines(line, turn));
+        prevLine = line;
       }
     });
 
