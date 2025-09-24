@@ -70,10 +70,9 @@ class _AppearanceSettingsPageState
           }),
           annotations: IMapOfSets({
             (2, 1): ISet([
-              (
+              Annotation(
                 type: AnnotationShape.circle.u21,
                 color: Colors.white,
-                thickness: null
               ),
             ]),
           }),

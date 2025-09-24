@@ -7,6 +7,7 @@ import 'package:logging/logging.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wqhub/audio/audio_controller.dart';
 import 'package:wqhub/board/board.dart';
+import 'package:wqhub/board/board_analysis.dart';
 import 'package:wqhub/board/board_menu.dart';
 import 'package:wqhub/board/board_settings.dart';
 import 'package:wqhub/board/board_annotation.dart';
@@ -247,6 +248,9 @@ abstract class BoardPageState<T extends BoardPage> extends State<T> {
             katago.undoMove(doAnalyze: false);
             turn = turn.opposite;
           }
+          if (katago.analyzeState.value == AnalyzeState.analyzing) {
+            katago.analyze();
+          }
         }
         setState(() {});
       },
@@ -340,17 +344,25 @@ abstract class BoardPageState<T extends BoardPage> extends State<T> {
         annotations: territoryAnnotations ?? gameTree.annotations,
         confirmTap: context.settings.confirmMoves,
       );
-      return ValueListenableBuilder<AnalyzeState>(
-        valueListenable: katago.analyzeState,
-        builder: (context, analyzeState, _) {
-          return analyzeState == AnalyzeState.analyzing
-              ? BoardPolicy(
-                  analysisStream: katago.analysisStream,
-                  boardSize: this.boardSize,
-                  child: baseBoard)
-              : baseBoard;
-        },
-      );
+      return ValueListenableBuilder<EngineState>(
+          valueListenable: katago.engineState,
+          builder: (context, engineState, _) {
+            if (engineState == EngineState.ready) {
+              return ValueListenableBuilder<AnalyzeState>(
+                valueListenable: katago.analyzeState,
+                builder: (context, analyzeState, _) {
+                  return analyzeState == AnalyzeState.analyzing
+                      ? BoardAnalysis(
+                          analysisStream: katago.analysisStream,
+                          boardSize: this.boardSize,
+                          child: baseBoard)
+                      : baseBoard;
+                },
+              );
+            } else {
+              return baseBoard;
+            }
+          });
     });
 
     return Scaffold(
@@ -635,11 +647,12 @@ abstract class BoardPageState<T extends BoardPage> extends State<T> {
           final p = (i, j);
           final (col, probability) = result.ownership[i][j]!;
           final thickness = probability;
-          territoryAnnotations = territoryAnnotations?.add(p, (
-            type: AnnotationShape.territory.u21,
-            color: col == wq.Color.black ? Colors.black : Colors.white,
-            thickness: thickness
-          ));
+          territoryAnnotations = territoryAnnotations?.add(
+              p,
+              Annotation(
+                  type: AnnotationShape.territory.u21,
+                  color: col == wq.Color.black ? Colors.black : Colors.white,
+                  thickness: thickness));
         }
       }
     }

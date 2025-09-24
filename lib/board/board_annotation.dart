@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:extension_type_unions/extension_type_unions.dart';
 
 enum AnnotationShape {
@@ -9,14 +9,37 @@ enum AnnotationShape {
   triangle,
   territory,
   variation,
-  policy
+  policy,
+  stats,
 }
 
-typedef Annotation = ({
-  Union2<AnnotationShape, String> type,
-  Color color,
-  double? thickness
-});
+typedef Stats = ({int visits, double winrate, double scoreLead});
+
+String formatNumber(int value) {
+  if (value >= 1e6) {
+    return "${(value / 1e6).toStringAsFixed(2)}M";
+  } else if (value >= 1e3) {
+    return "${(value / 1e3).toStringAsFixed(1)}k";
+  } else {
+    return value.toStringAsFixed(0);
+  }
+}
+
+class Annotation {
+  final Union2<AnnotationShape, String> type;
+  final Color color;
+  final double? thickness;
+  final double? policy;
+  final Stats? stats;
+
+  const Annotation({
+    required this.type,
+    required this.color,
+    this.thickness,
+    this.policy,
+    this.stats,
+  });
+}
 
 extension AnnotationChecks on Annotation {
   bool get isShape => this.type.split((shape) => true, (text) => false);
@@ -34,7 +57,9 @@ class BoardAnnotation extends StatelessWidget {
             painter: _AnnotationShapePainter(
                 shape: shape,
                 color: annotation.color,
-                thickness: annotation.thickness),
+                thickness: annotation.thickness ?? 1.0,
+                policy: annotation.policy,
+                stats: annotation.stats),
           ),
       (text) => FittedBox(
             fit: BoxFit.fitHeight,
@@ -48,12 +73,17 @@ class BoardAnnotation extends StatelessWidget {
 
 class _AnnotationShapePainter extends CustomPainter {
   _AnnotationShapePainter(
-      {required this.shape, required this.color, double? thickness})
-      : thickness = thickness ?? 1.0;
+      {required this.shape,
+      required this.color,
+      this.thickness,
+      this.policy,
+      this.stats});
 
   final AnnotationShape shape;
   final Color color;
   double? thickness;
+  double? policy;
+  Stats? stats;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -128,12 +158,66 @@ class _AnnotationShapePainter extends CustomPainter {
         path.lineTo(side, 0);
         path.close();
         canvas.drawPath(path, paint);
+
       case AnnotationShape.policy:
         final center = Offset(size.width / 2, size.height / 2);
         final paint = Paint()
           ..style = PaintingStyle.fill
           ..color = color;
-        canvas.drawCircle(center, size.width / 2.5, paint);
+        canvas.drawCircle(center, size.width / 3, paint);
+        if (policy != null) {
+          final textPainter = TextPainter(
+            text: TextSpan(
+              text: (policy! * 100).toStringAsFixed(1),
+              style: TextStyle(
+                color: Colors.black,
+                fontSize: size.width / 4,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            textAlign: TextAlign.center,
+            textDirection: TextDirection.ltr,
+          );
+          textPainter.layout(
+            minWidth: 0,
+            maxWidth: size.width,
+          );
+          final offset = Offset(
+            center.dx - textPainter.width / 2,
+            center.dy - textPainter.height / 2,
+          );
+          textPainter.paint(canvas, offset);
+        }
+      case AnnotationShape.stats:
+        final center = Offset(size.width / 2, size.height / 2);
+        final paint = Paint()
+          ..style = PaintingStyle.fill
+          ..color = color;
+        canvas.drawCircle(center, size.width / 2, paint);
+        if (stats != null) {
+          final textPainter = TextPainter(
+            text: TextSpan(
+              text:
+                  '${formatNumber(stats!.visits)}\n${(stats!.winrate * 100).toStringAsFixed(1)}%\n${stats!.scoreLead.toStringAsFixed(2)}',
+              style: TextStyle(
+                color: Colors.black,
+                fontSize: size.width / 4,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            textAlign: TextAlign.center,
+            textDirection: TextDirection.ltr,
+          );
+          textPainter.layout(
+            minWidth: 0,
+            maxWidth: size.width,
+          );
+          final offset = Offset(
+            center.dx - textPainter.width / 2,
+            center.dy - textPainter.height / 2,
+          );
+          textPainter.paint(canvas, offset);
+        }
     }
   }
 

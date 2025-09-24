@@ -644,11 +644,12 @@ class _GamePageState extends State<GamePage> {
         if (res.ownership?[i][j] != null) {
           final p = (i, j);
           final col = res.ownership![i][j];
-          _territoryAnnotations = _territoryAnnotations?.add(p, (
-            type: AnnotationShape.territory.u21,
-            color: col == wq.Color.black ? Colors.black : Colors.white,
-            thickness: null
-          ));
+          _territoryAnnotations = _territoryAnnotations?.add(
+              p,
+              Annotation(
+                type: AnnotationShape.territory.u21,
+                color: col == wq.Color.black ? Colors.black : Colors.white,
+              ));
         }
       }
     }

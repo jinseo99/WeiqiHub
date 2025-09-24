@@ -140,14 +140,15 @@ mixin TaskSolvingStateMixin<T extends StatefulWidget> on State<T> {
     continuationAnnotations = IMapOfSets.empty();
     for (final (p, st)
         in _vtreeIt?.continuations() ?? <(wq.Point, VariationStatus)>[]) {
-      continuationAnnotations = continuationAnnotations?.add(p, (
-        type: AnnotationShape.dot.u21,
-        color: switch (st) {
-          VariationStatus.correct => Colors.green,
-          VariationStatus.wrong => Colors.red,
-        },
-        thickness: null
-      ));
+      continuationAnnotations = continuationAnnotations?.add(
+          p,
+          Annotation(
+              type: AnnotationShape.dot.u21,
+              color: switch (st) {
+                VariationStatus.correct => Colors.green,
+                VariationStatus.wrong => Colors.red,
+              },
+              thickness: null));
     }
     if (continuationAnnotations?.isNotEmpty ?? false) {
       setState(() {

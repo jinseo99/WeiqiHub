@@ -42,10 +42,9 @@ class AnnotatedGameTree extends GameTree {
           _annotations = _annotations.removeSet(prevMove.p!);
         }
         // Add new annotations
-        final lastMove = (
+        final lastMove = Annotation(
           type: AnnotationShape.circle.u21,
           color: col == wq.Color.black ? Colors.white : Colors.black,
-          thickness: null
         );
         _annotations = _annotations.add(p!, lastMove);
       case AnnotationMode.variation:
@@ -97,11 +96,11 @@ class AnnotatedGameTree extends GameTree {
       // Mainline mode
       // Add new annotations
       if (move != null && move.p != null) {
-        final lastMove = (
-          type: AnnotationShape.circle.u21,
-          color: node.move!.col == wq.Color.black ? Colors.white : Colors.black,
-          thickness: null
-        );
+        final lastMove = Annotation(
+            type: AnnotationShape.circle.u21,
+            color:
+                node.move!.col == wq.Color.black ? Colors.white : Colors.black,
+            thickness: null);
         _annotations = _annotations.add(move.p!, lastMove);
       }
     } else {
@@ -117,15 +116,13 @@ class AnnotatedGameTree extends GameTree {
 
   IListConst<Annotation> _variationAnnotations(wq.Color turn, int moveNumber) =>
       IListConst([
-        (
+        Annotation(
           type: AnnotationShape.variation.u21,
           color: turn == wq.Color.black ? Colors.red : Colors.lightBlue,
-          thickness: null
         ),
-        (
+        Annotation(
           type: moveNumber.toString().u22,
           color: turn == wq.Color.black ? Colors.white : Colors.black,
-          thickness: null
         ),
       ]);
 
