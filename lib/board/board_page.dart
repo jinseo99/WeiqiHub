@@ -16,7 +16,6 @@ import 'package:wqhub/game_client/game_result.dart';
 import 'package:wqhub/game_client/rules.dart';
 import 'package:wqhub/game_client/server_features.dart';
 import 'package:wqhub/game_client/user_info.dart';
-import 'package:wqhub/katago/board_policy.dart';
 import 'package:wqhub/play/game_navigation_bar.dart';
 import 'package:wqhub/katago/katago.dart';
 import 'package:wqhub/katago/katago_status_bar.dart';
@@ -344,23 +343,17 @@ abstract class BoardPageState<T extends BoardPage> extends State<T> {
         annotations: territoryAnnotations ?? gameTree.annotations,
         confirmTap: context.settings.confirmMoves,
       );
-      return ValueListenableBuilder<EngineState>(
-          valueListenable: katago.engineState,
-          builder: (context, engineState, _) {
-            if (engineState == EngineState.ready) {
-              return ValueListenableBuilder<AnalyzeState>(
-                valueListenable: katago.analyzeState,
-                builder: (context, analyzeState, _) {
-                  return analyzeState == AnalyzeState.analyzing
-                      ? BoardAnalysis(
-                          analysisStream: katago.analysisStream,
-                          boardSize: this.boardSize,
-                          child: baseBoard)
-                      : baseBoard;
-                },
-              );
-            } else {
+      return ValueListenableBuilder<AnalyzeMode>(
+          valueListenable: katago.analyzeMode,
+          builder: (context, analyzeMode, _) {
+            if (analyzeMode == AnalyzeMode.off) {
               return baseBoard;
+            } else {
+              return BoardAnalysis(
+                  analysisStream: katago.analysisStream,
+                  isStats: analyzeMode == AnalyzeMode.stats,
+                  boardSize: this.boardSize,
+                  child: baseBoard);
             }
           });
     });

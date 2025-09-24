@@ -14,6 +14,8 @@ enum EngineState { disconnected, connecting, ready, thinking, error }
 
 enum AnalyzeState { preparing, idle, analyzing, error }
 
+enum AnalyzeMode { off, stats, policy }
+
 typedef KataGoVersion = ({String engine, String network});
 
 class KataGo {
@@ -29,11 +31,17 @@ class KataGo {
       ValueNotifier(EngineState.disconnected);
   final ValueNotifier<AnalyzeState> analyzeState =
       ValueNotifier(AnalyzeState.preparing);
+  final ValueNotifier<AnalyzeMode> analyzeMode =
+      ValueNotifier(AnalyzeMode.stats);
 
   final StreamController<KataGoAnalysis> _analysisController =
       StreamController<KataGoAnalysis>.broadcast();
   Stream<KataGoAnalysis> get analysisStream => _analysisController.stream;
   StreamSubscription<KataGoAnalysis>? _analyzeSub;
+
+  void setAnalyzeMode(AnalyzeMode mode) {
+    analyzeMode.value = mode;
+  }
 
   /// Connect to the engine
   Future<void> connect() async {
@@ -95,6 +103,11 @@ class KataGo {
   Future<void> name() {
     analyzeState.value = AnalyzeState.idle;
     return actionWrapper(() => _engine!.name());
+  }
+
+  Future<void> stop() {
+    analyzeState.value = AnalyzeState.idle;
+    return actionWrapper(() => _engine!.stop());
   }
 
   Future<wq.Move?> genMove(wq.Color color) {

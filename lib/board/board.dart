@@ -125,7 +125,7 @@ class _BoardState extends State<Board> {
               child: BoardAnnotation(annotation: annotation),
             ),
       if (widget.policyAnnotations != null)
-        // Policy annotation widgets
+        // Statistics/Policy annotation widgets
         for (final e in widget.policyAnnotations!.entries)
           for (final annotation in e.value)
             if (e.key != null && widget.isPointVisible(e.key!.$1, e.key!.$2))

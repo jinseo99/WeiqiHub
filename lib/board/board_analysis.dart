@@ -10,12 +10,14 @@ import 'package:wqhub/wq/wq.dart' as wq;
 
 class BoardAnalysis extends StatefulWidget {
   final Stream<KataGoAnalysis> analysisStream;
+  final bool isStats;
   final int boardSize;
   final Board child;
 
   const BoardAnalysis(
       {super.key,
       required this.analysisStream,
+      required this.isStats,
       required this.boardSize,
       required this.child});
 
@@ -45,8 +47,11 @@ class _BoardAnalysisState extends State<BoardAnalysis> {
       stream: widget.analysisStream,
       builder: (context, snap) {
         if (snap.data != null && snap.data!.infoList.isNotEmpty) {
-          statistics(snap.data!.infoList, snap.data!.rootInfo);
-          // policy(snap.data!.infoList);
+          if (widget.isStats) {
+            statistics(snap.data!.infoList, snap.data!.rootInfo);
+          } else {
+            policy(snap.data!.infoList);
+          }
         }
         return Board(
           size: widget.child.size,

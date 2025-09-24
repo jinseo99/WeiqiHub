@@ -22,12 +22,13 @@ class _KataGoStatusBarState extends WindowClassAwareState<KataGoStatusBar> {
   int? _prevVisits;
   double? _currentNps;
 
-  void onToggleAnalyze(bool on) {
-    if (on) {
-      widget.katago.analyze();
+  void onToggleAnalyze(AnalyzeMode mode) {
+    if (mode == AnalyzeMode.off) {
+      widget.katago.stop();
     } else {
-      widget.katago.name();
+      widget.katago.analyze();
     }
+    widget.katago.setAnalyzeMode(mode);
   }
 
   Widget _buildAnalysisContent(
@@ -97,15 +98,15 @@ class _KataGoStatusBarState extends WindowClassAwareState<KataGoStatusBar> {
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Tooltip(
-              message: "Analyze",
-              child: Switch(
-                value: state == AnalyzeState.analyzing,
-                onChanged: state != AnalyzeState.preparing
-                    ? (value) => onToggleAnalyze(value)
-                    : null,
-              ),
+            _AnalyzeToggle(
+              selected: widget.katago.analyzeMode.value,
+              onChanged: state != AnalyzeState.preparing
+                  ? (mode) {
+                      onToggleAnalyze(mode);
+                    }
+                  : null,
             ),
+            const SizedBox(width: 8),
             Expanded(
               child: Wrap(
                 spacing: isWindowClassCompact ? 2 : 6,
@@ -353,5 +354,55 @@ class _StatChip extends StatelessWidget {
       return Tooltip(message: tooltip!, child: content);
     }
     return content;
+  }
+}
+
+class _AnalyzeToggle extends StatelessWidget {
+  final AnalyzeMode selected;
+  final void Function(AnalyzeMode)? onChanged;
+
+  const _AnalyzeToggle({
+    required this.selected,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: "Analyze",
+      child: ToggleButtons(
+        isSelected: [
+          selected == AnalyzeMode.stats,
+          selected == AnalyzeMode.policy,
+        ],
+        onPressed: onChanged != null
+            ? (index) {
+                if (index == 0) {
+                  if (selected == AnalyzeMode.stats) {
+                    onChanged!(AnalyzeMode.off);
+                  } else {
+                    onChanged!(AnalyzeMode.stats);
+                  }
+                } else if (index == 1) {
+                  if (selected == AnalyzeMode.policy) {
+                    onChanged!(AnalyzeMode.off);
+                  } else {
+                    onChanged!(AnalyzeMode.policy);
+                  }
+                }
+              }
+            : null,
+        children: const [
+          Padding(
+            padding: EdgeInsets.all(4),
+            child: Text("Stats"),
+          ),
+          Padding(
+            padding: EdgeInsets.all(4),
+            child: Text("Policy"),
+          ),
+        ],
+      ),
+    );
   }
 }

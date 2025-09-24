@@ -170,9 +170,8 @@ class _AnnotationShapePainter extends CustomPainter {
             text: TextSpan(
               text: (policy! * 100).toStringAsFixed(1),
               style: TextStyle(
-                color: Colors.black,
+                color: Colors.white,
                 fontSize: size.width / 4,
-                fontWeight: FontWeight.bold,
               ),
             ),
             textAlign: TextAlign.center,
@@ -202,7 +201,6 @@ class _AnnotationShapePainter extends CustomPainter {
               style: TextStyle(
                 color: Colors.black,
                 fontSize: size.width / 4,
-                fontWeight: FontWeight.bold,
               ),
             ),
             textAlign: TextAlign.center,
