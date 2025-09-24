@@ -94,16 +94,16 @@ abstract class BoardPageState<T extends BoardPage> extends State<T> {
 
   void _initKataGo() async {
     await katago.connect();
-    await katago.startGame(
-      boardSize: boardSize,
-      rules: rules,
-      komi: komi,
-      handicap: handicap,
-    );
     if (mounted) {
       setState(() {
         state = GameState.playing;
       });
+      await katago.startGame(
+        boardSize: boardSize,
+        rules: rules,
+        komi: komi,
+        handicap: handicap,
+      );
       afterBoardSetup();
     }
   }

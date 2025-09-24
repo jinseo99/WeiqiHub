@@ -22,7 +22,7 @@ class KataGo {
   dynamic _engine;
   wq.Color _turn = wq.Color.black;
   KataGoVersion? version;
-
+  bool _isDisposed = false;
   set turn(wq.Color value) {
     _turn = value;
   }
@@ -31,8 +31,7 @@ class KataGo {
       ValueNotifier(EngineState.disconnected);
   final ValueNotifier<AnalyzeState> analyzeState =
       ValueNotifier(AnalyzeState.preparing);
-  final ValueNotifier<AnalyzeMode> analyzeMode =
-      ValueNotifier(AnalyzeMode.stats);
+  final ValueNotifier<AnalyzeMode> analyzeMode = ValueNotifier(AnalyzeMode.off);
 
   final StreamController<KataGoAnalysis> _analysisController =
       StreamController<KataGoAnalysis>.broadcast();
@@ -52,10 +51,11 @@ class KataGo {
       } else {
         _engine = await KataGoEngine.initEngine();
       }
-      // version = await _engine?.fetchVersion();
+      version = await _engine?.fetchVersion();
       engineState.value = EngineState.ready;
       analyzeState.value = AnalyzeState.idle;
     } catch (_) {
+      if (_isDisposed) return;
       engineState.value = EngineState.error;
     }
   }
@@ -181,6 +181,7 @@ class KataGo {
   }
 
   void dispose() {
+    _isDisposed = true;
     _engine?.close();
     _analysisController.close();
     engineState.dispose();
