@@ -95,15 +95,15 @@ abstract class BoardPageState<T extends BoardPage> extends State<T> {
   void _initKataGo() async {
     await katago.connect();
     if (mounted) {
-      setState(() {
-        state = GameState.playing;
-      });
       await katago.startGame(
         boardSize: boardSize,
         rules: rules,
         komi: komi,
         handicap: handicap,
       );
+      setState(() {
+        state = GameState.playing;
+      });
       afterBoardSetup();
     }
   }
@@ -239,20 +239,22 @@ abstract class BoardPageState<T extends BoardPage> extends State<T> {
     return Switch(
       thumbIcon: variationThumbIcon,
       value: variation,
-      onChanged: (v) {
-        variation = v;
-        if (!variation) {
-          while (gameTree.isVariation) {
-            gameTree.undo();
-            katago.undoMove(doAnalyze: false);
-            turn = turn.opposite;
-          }
-          if (katago.analyzeState.value == AnalyzeState.analyzing) {
-            katago.analyze();
-          }
-        }
-        setState(() {});
-      },
+      onChanged: state == GameState.playing
+          ? (v) {
+              variation = v;
+              if (!variation) {
+                while (gameTree.isVariation) {
+                  gameTree.undo();
+                  katago.undoMove(doAnalyze: false);
+                  turn = turn.opposite;
+                }
+                if (katago.analyzeState.value == AnalyzeState.analyzing) {
+                  katago.analyze();
+                }
+              }
+              setState(() {});
+            }
+          : null,
     );
   }
 
@@ -578,7 +580,7 @@ abstract class BoardPageState<T extends BoardPage> extends State<T> {
 
   void onPointClicked(wq.Point p) {
     final isLastMove = gameTree.lastMoveNumber == gameTree.curNode.moveNumber;
-    if (!((isGameOver || (isLastMove && turn == myColor)) &&
+    if (!((isGameOver || variation || (isLastMove && turn == myColor)) &&
         state == GameState.playing)) {
       return;
     }

@@ -59,6 +59,12 @@ class AIGamePage extends BoardPage {
 
 class _AIGamePageState extends BoardPageState<AIGamePage> {
   @override
+  wq.Color? get myColor {
+    if (variation) return turn;
+    return super.myColor;
+  }
+
+  @override
   Future<void> afterBoardSetup() async {
     if (myColor == wq.Color.white) genMove();
   }
@@ -94,7 +100,7 @@ class _AIGamePageState extends BoardPageState<AIGamePage> {
       white = bot;
     else
       black = bot;
-    annotationButton = false;
+    annotationButton = true;
     analysisEnabled = false;
     isGameOver = false;
     gameSettings = false;
@@ -105,8 +111,11 @@ class _AIGamePageState extends BoardPageState<AIGamePage> {
   @override
   void onMovePlayed() {
     if (!analysisEnabled) {
-      _consecutivePasses = 0;
-      genMove();
+      if (variation) {
+      } else {
+        _consecutivePasses = 0;
+        genMove();
+      }
     }
   }
 
