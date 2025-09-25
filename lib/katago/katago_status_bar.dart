@@ -100,13 +100,14 @@ class _KataGoStatusBarState extends WindowClassAwareState<KataGoStatusBar> {
           children: [
             _AnalyzeToggle(
               selected: widget.katago.analyzeMode.value,
+              isCompact: isWindowClassCompact,
               onChanged: state != AnalyzeState.preparing
                   ? (mode) {
                       onToggleAnalyze(mode);
                     }
                   : null,
             ),
-            const SizedBox(width: 8),
+            SizedBox(width: isWindowClassCompact ? 2 : 8),
             Expanded(
               child: Wrap(
                 spacing: isWindowClassCompact ? 2 : 6,
@@ -143,7 +144,7 @@ class _KataGoStatusBarState extends WindowClassAwareState<KataGoStatusBar> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Padding(
-                        padding: EdgeInsets.only(left: 8, bottom: 2),
+                        padding: EdgeInsets.only(left: 2, bottom: 2),
                         child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
@@ -154,7 +155,7 @@ class _KataGoStatusBarState extends WindowClassAwareState<KataGoStatusBar> {
                                     ? CircularProgressIndicator(strokeWidth: 2)
                                     : const SizedBox.shrink(),
                               ),
-                              const SizedBox(width: 2),
+                              SizedBox(width: isWindowClassCompact ? 0 : 4),
                               Text(
                                 "${!isWindowClassCompact ? "KataGo" : ''} "
                                 "${(() {
@@ -323,7 +324,7 @@ class _StatChip extends StatelessWidget {
         : Text(label, style: theme.textTheme.labelSmall);
 
     final content = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerHighest
             .withValues(alpha: 0.5 * 255),
@@ -360,17 +361,20 @@ class _StatChip extends StatelessWidget {
 class _AnalyzeToggle extends StatelessWidget {
   final AnalyzeMode selected;
   final void Function(AnalyzeMode)? onChanged;
+  final bool isCompact;
 
   const _AnalyzeToggle({
     required this.selected,
     required this.onChanged,
+    this.isCompact = false,
   });
 
   @override
   Widget build(BuildContext context) {
     return Tooltip(
-      message: "Analyze",
+      message: "Analyze (Statistics / Policy)",
       child: ToggleButtons(
+        constraints: const BoxConstraints(minHeight: 32, minWidth: 24),
         isSelected: [
           selected == AnalyzeMode.stats,
           selected == AnalyzeMode.policy,
@@ -392,14 +396,20 @@ class _AnalyzeToggle extends StatelessWidget {
                 }
               }
             : null,
-        children: const [
+        children: [
           Padding(
             padding: EdgeInsets.all(4),
-            child: Text("Stats"),
+            child: Text(
+              isCompact ? "S" : "Stats",
+              style: TextStyle(fontSize: 12),
+            ),
           ),
           Padding(
             padding: EdgeInsets.all(4),
-            child: Text("Policy"),
+            child: Text(
+              isCompact ? "P" : "Policy",
+              style: TextStyle(fontSize: 12),
+            ),
           ),
         ],
       ),

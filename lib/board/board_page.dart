@@ -497,15 +497,17 @@ abstract class BoardPageState<T extends BoardPage> extends State<T> {
                           buildScoreEstimateCard(compact: true)
                       ],
                     )),
-                    Stack(
+                    Row(
                       children: [
-                        GameNavigationBar(
-                          gameTree: gameTree,
-                          katago: katago,
-                          onMovesSkipped: _handleMovesSkipped,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                        ),
-                        buildActionMenu()
+                        buildActionMenu(),
+                        Expanded(
+                          child: GameNavigationBar(
+                            gameTree: gameTree,
+                            katago: katago,
+                            onMovesSkipped: _handleMovesSkipped,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                          ),
+                        )
                       ],
                     ),
                   ],
