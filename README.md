@@ -11,6 +11,8 @@
 
 WeiqiHub is a unified client to multiple Go servers and offline puzzle solving.
 
+> **Note:** This is a fork of [ale64bit/WeiqiHub](https://github.com/ale64bit/WeiqiHub) with added features focused on advanced AI integration, automated scoring, and enhanced gameplay.
+
 ## Features
 - Local board
 - Play on Fox Weiqi (unofficial client)
@@ -23,6 +25,14 @@ WeiqiHub is a unified client to multiple Go servers and offline puzzle solving.
   * Collections: solve classic curated collections of problems without a time limit to improve your reading strength.
 - Keep track of your solve stats and mistakes
 
+### 🚀 Fork Additions
+- **KataGo AI Integration:** Integrated the KataGo engine seamlessly across **iOS, Windows, and macOS**.
+- **Score Estimation:** Real-time AI score estimation during games and local board sessions.
+- **Improved Bot Games:** Enhanced AI opponent logic and gameplay experience.
+
+<p align="center">
+  <img src="weiqihub_features.gif" alt="WeiqiHub Features in Action" width="600px">
+</p>
 ## Development
 
 A working installation of Flutter is needed. To run the app in debug mode, use `flutter run` or the Run button in VSCode.
