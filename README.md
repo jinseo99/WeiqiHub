@@ -33,6 +33,7 @@ WeiqiHub is a unified client to multiple Go servers and offline puzzle solving.
 <p align="center">
   <img src="weiqihub_features.gif" alt="WeiqiHub Features in Action" width="600px">
 </p>
+
 ## Development
 
 A working installation of Flutter is needed. To run the app in debug mode, use `flutter run` or the Run button in VSCode.
